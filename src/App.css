@@ -111,10 +111,7 @@ body{
   display: none;
 }
 
-/* Slight visual indication that automatic movement is paused */
-.category-carousel-paused {
-  /* Keep the carousel completely normal visually */
-}
+
 
 /* Cards */
 .category-card {
@@ -4214,4 +4211,12 @@ color: rgb(0, 255, 0);;
 {
   text-wrap: nowrap;
   padding: 20px;
+}
+
+.alias-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
 }

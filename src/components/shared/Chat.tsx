@@ -1,3 +1,4 @@
+
 import ClickSpark from "../ClickSpark";
 import shengai from "../../../public/assets/icons/botsheng.png";
 import ShinyText from "../ShinyText";
@@ -6,10 +7,18 @@ import { useEffect, useRef, useState } from "react";
 import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
 
+type ChatContent = {
+  english: string;
+  swahili: string;
+  englishMeaning: string;
+  swahiliMeaning: string;
+  aliases: string[];
+};
+
 type ChatMessage = {
   id: number;
   role: "user" | "assistant";
-  content: any;
+  content: string | ChatContent | null;
   loading?: boolean;
   searchedWord?: string;
 };
@@ -20,13 +29,17 @@ type ChatProps = {
   deepSearch?: (word: string) => void;
 };
 
+type ExpandedState = {
+  english: boolean;
+  swahili: boolean;
+};
+
 const Chat = ({ messages, search, deepSearch }: ChatProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const [expanded, setExpanded] = useState<Record<number, {
-    english: boolean;
-    swahili: boolean;
-  }>>({});
+  const [expanded, setExpanded] = useState<
+    Record<number, ExpandedState>
+  >({});
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
@@ -35,31 +48,44 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
   }, [messages]);
 
   useEffect(() => {
-  const latestMessage = messages[messages.length - 1];
+    const latestMessage = messages[messages.length - 1];
 
-  // Only act when the latest message is a completed AI response
-  if (
-    !latestMessage ||
-    latestMessage.role !== "assistant" ||
-    latestMessage.loading ||
-    !latestMessage.content
-  ) {
-    return;
-  }
+    if (
+      !latestMessage ||
+      latestMessage.role !== "assistant" ||
+      latestMessage.loading ||
+      !latestMessage.content ||
+      typeof latestMessage.content === "string"
+    ) {
+      return;
+    }
 
-  const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      setExpanded((prev) => ({
+        ...prev,
+        [latestMessage.id]: {
+          english: true,
+          swahili: true,
+        },
+      }));
+    }, 1501);
+
+    return () => window.clearTimeout(timer);
+  }, [messages]);
+
+  const toggleLanguage = (
+    messageId: number,
+    language: keyof ExpandedState
+  ) => {
     setExpanded((prev) => ({
       ...prev,
-      [latestMessage.id]: {
-        english: true,
-        swahili: true,
+      [messageId]: {
+        english: prev[messageId]?.english ?? false,
+        swahili: prev[messageId]?.swahili ?? false,
+        [language]: !(prev[messageId]?.[language] ?? false),
       },
     }));
-  }, 1501);
-
-  return () => clearTimeout(timer);
-}, [messages]);
-  
+  };
 
   return (
     <div className="maasai">
@@ -71,29 +97,30 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
         duration={400}
       >
         <div className="chat-window">
+          {messages.map((message) => {
+            const content =
+              typeof message.content === "object" &&
+              message.content !== null
+                ? message.content
+                : null;
 
-          {messages.map((message) => (
-            <div key={message.id}
-              className="message-row">
+            return (
+              <div key={message.id} className="message-row">
+                {/* USER */}
+                {message.role === "user" && (
+                  <div className="sender-msg">
+                    {typeof message.content === "string"
+                      ? message.content
+                      : ""}
+                  </div>
+                )}
 
-              {/* USER */}
-              
-              {message.role === "user" && (
-                <div className="sender-msg">
-                  {message.content}
-                </div>
-              )}
-
-              {/* ASSISTANT */}
-
-              {message.role === "assistant" && (
-
-                <div className="reply-msg">
-
-                  {message.loading ? (
-
-                    <div className="loader">
-                       <Strands
+                {/* ASSISTANT */}
+                {message.role === "assistant" && (
+                  <div className="reply-msg">
+                    {message.loading ? (
+                      <div className="loader">
+                        <Strands
                           colors={["#7cff67", "#ff2727", "#5798f4"]}
                           count={3}
                           speed={1.7}
@@ -114,266 +141,202 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                           hueShift={0}
                         />
 
-                      <ShinyText
-                        text=" Reading the Streets"
-                        className="ans"
-                        speed={1}
-                        shineColor="#fff"
-                      />
-                    </div>
+                        <ShinyText
+                          text=" Reading the Streets"
+                          className="ans"
+                          speed={1}
+                          shineColor="#fff"
+                        />
+                      </div>
+                    ) : content ? (
+                      <>
+                        <img
+                          src={shengai}
+                          alt="Sheng AI"
+                          className="molio"
+                        />
 
-                  ) : message.content ? (
-
-                    <>
-                      <img
-                        src={shengai}
-                        alt=""
-                        className="molio"
-                      />
-
-                      
-
-                      <div className="trns">
-
-                        {/* English */}
-
-                        <div className="english-trans">
-
-                          <div
-                            className="lang-header"
-                            onClick={() =>
-                              setExpanded((prev) => ({
-                                ...prev,
-                                [message.id]: {
-                                  ...prev[message.id],
-                                  english:
-                                    !prev[message.id]?.english,
-                                },
-                              }))
-                            }
-                          >
-
-                            <span className="eng">
-                              English
-                            </span>
-
-                            <GoChevronDown
-                              className={
-                                expanded[message.id]?.english
-                                  ? "arrow rotate"
-                                  : "arrow"
+                        <div className="trns">
+                          {/* ENGLISH */}
+                          <div className="english-trans">
+                            <div
+                              className="lang-header"
+                              onClick={() =>
+                                toggleLanguage(message.id, "english")
                               }
-                            />
-
-                          </div>
-
-                          <div className="mattopa">
-
-                          <Shuffle
-                            text={message.content.english}
-                            className="descript"
-                            shuffleDirection="right"
-                            duration={0.25}
-                          />
-
-                          {expanded[message.id]?.english && (
-
-                            <p className="meaning">
-                              {message.content.englishMeaning}
-                            </p>
-
-                          )}
-
-                        </div>
-
-                        </div>
-
-                        {/* Swahili */}
-
-                        <div className="swahili-trans">
-
-                          <div
-                            className="lang-header"
-                            onClick={() =>
-                              setExpanded((prev) => ({
-                                ...prev,
-                                [message.id]: {
-                                  ...prev[message.id],
-                                  swahili:
-                                    !prev[message.id]?.swahili,
-                                },
-                              }))
-                            }
-                          >
-
-                            <span className="swa">
-                              Swahili
-                            </span>
-
-                            <GoChevronDown
-                              className={
-                                expanded[message.id]?.swahili
-                                  ? "arrow rotate"
-                                  : "arrow"
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
+                                  event.preventDefault();
+                                  toggleLanguage(message.id, "english");
+                                }
+                              }}
+                              aria-expanded={
+                                expanded[message.id]?.english ?? false
                               }
-                            />
+                            >
+                              <span className="eng">English</span>
 
+                              <GoChevronDown
+                                className={
+                                  expanded[message.id]?.english
+                                    ? "arrow rotate"
+                                    : "arrow"
+                                }
+                              />
+                            </div>
+
+                            <div className="mattopa">
+                              <Shuffle
+                                text={content.english ?? ""}
+                                className="descript"
+                                shuffleDirection="right"
+                                duration={0.25}
+                              />
+
+                              {expanded[message.id]?.english && (
+                                <p className="meaning">
+                                  {content.englishMeaning ?? ""}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <div className="mattopa">
 
-                          <Shuffle
-                            text={message.content.swahili}
-                            className="descript"
-                            shuffleDirection="right"
-                            duration={0.25}
-                          />
+                          {/* SWAHILI */}
+                          <div className="swahili-trans">
+                            <div
+                              className="lang-header"
+                              onClick={() =>
+                                toggleLanguage(message.id, "swahili")
+                              }
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
+                                  event.preventDefault();
+                                  toggleLanguage(message.id, "swahili");
+                                }
+                              }}
+                              aria-expanded={
+                                expanded[message.id]?.swahili ?? false
+                              }
+                            >
+                              <span className="swa">Swahili</span>
 
-                          {expanded[message.id]?.swahili && (
+                              <GoChevronDown
+                                className={
+                                  expanded[message.id]?.swahili
+                                    ? "arrow rotate"
+                                    : "arrow"
+                                }
+                              />
+                            </div>
 
-                            <p className="meaning">
-                              {message.content.swahiliMeaning}
-                            </p>
+                            <div className="mattopa">
+                              <Shuffle
+                                text={content.swahili ?? ""}
+                                className="descript"
+                                shuffleDirection="right"
+                                duration={0.25}
+                              />
 
-                          )}
-
+                              {expanded[message.id]?.swahili && (
+                                <p className="meaning">
+                                  {content.swahiliMeaning ?? ""}
+                                </p>
+                              )}
+                            </div>
                           </div>
-
-                        </div>
-
-                        {/* Aliases */}
-
+                        {/* ALIASES */}
                         <div className="sheng-trans">
-
                           <span className="slang">
-                            Also in 
+                            Also in
                             <div className="angel">
-                            <div className="io">S</div>
-                            <div className="oi">H</div>
-                            <div className="oo">E</div>
-                            <div className="ii">N</div>
-                            <div className="ioi">G</div>
+                              <div className="io">S</div>
+                              <div className="oi">H</div>
+                              <div className="oo">E</div>
+                              <div className="ii">N</div>
+                              <div className="ioi">G</div>
                             </div>
                           </span>
 
                           <div className="shengz">
-
-                            {message.content.aliases?.map(
-                              (word: string) => (
-
+                            {content.aliases?.map((word, index) => (
+                              <button
+                                key={`${word}-${index}`}
+                                type="button"
+                                className="alias-button"
+                                onClick={() => search(word)}
+                              >
                                 <ShinyText
-                                  key={word}
-                                  text={`${word}`}
-                                  onClick={() => search(word)}
+                                  text={word}
                                   className="ans"
                                   speed={1}
                                   shineColor="#fff"
                                 />
-
-                              )
-                            )}
-
+                              </button>
+                            ))}
                           </div>
-
                         </div>
-
-                      </div>
-                      
-                      {/**actions 
-                      <div className="trns">
-
-                      <button
-                        className="reply-action"
-                        onClick={() => copyTranslation(message.content)}
-                      >
-                        <img 
-                          src={save}
-                          alt=""
-                          className=""
+                        </div>
+                      </>
+                    ) : (
+                      /* NO RESULT */
+                      <div className="no-result">
+                        <img
+                          src={shengai}
+                          alt="Sheng AI"
+                          className="molio"
                         />
-                        <span>Copy</span>
-                      </button>
 
-                      <button
-                        className="reply-action"
-                        onClick={() => saveTranslation(message.content)}
-                      >
-                         <img 
-                          src={save}
-                          alt=""
-                          className=""
-                        />
-                        <span>Save</span>
-                      </button>
+                        <div className="trns">
+                          <h3 className="no-rada">
+                            No street record found!
+                          </h3>
 
-                      <button
-                        className="reply-action"
-                        onClick={() => shareTranslation(message.content)}
-                      >
-                         <img 
-                          src={save}
-                          alt=""
-                          className=""
-                        />
-                        <span>Share</span>
-                      </button>
+                          <p className="no-rada-text">
+                            Looks like you've invented a new Sheng word.
+                          </p>
 
-                    </div>
-                    */}
-                    </>
-
-                  ) : (
-
-                    <div className="no-result">
-
-                      <img
-                        src={shengai}
-                        alt=""
-                        className="molio"
-                      />
-
-                      <div className="trns">
-
-                        <h3 className="no-rada">
-                          No street record found!
-                        </h3>
-
-                        <p className="no-rada-text">
-                          Looks like you've invented a new Sheng word.
-                        </p>
-
-                        <button
-                          className="deep-search-btn"
-                          onClick={() => {
-                            if (deepSearch && message.searchedWord) {
-                              deepSearch(message.searchedWord);
+                          <button
+                            className="deep-search-btn"
+                            onClick={() => {
+                              if (deepSearch && message.searchedWord) {
+                                deepSearch(message.searchedWord);
+                              }
+                            }}
+                            disabled={
+                              !deepSearch || !message.searchedWord
                             }
-                          }}
-                        >
-                          <span className="deep-search-icon">⌁</span>
+                          >
+                            <span className="deep-search-icon">⌁</span>
 
-                          <span className="deep-search-copy">
-                            <strong>Deep Search</strong>
-                            <small>Dig deeper into the streets</small>
-                          </span>
+                            <span className="deep-search-copy">
+                              <strong>Deep Search</strong>
+                              <small>
+                                Dig deeper into the streets
+                              </small>
+                            </span>
 
-                          <span className="deep-search-arrow">→</span>
-                        </button>
-
+                            <span className="deep-search-arrow">→</span>
+                          </button>
+                        </div>
                       </div>
-
-                    </div>
-
-                  )}
-
-                </div>
-
-              )}
-
-            </div>
-          ))}
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
           <div ref={bottomRef} />
-
         </div>
       </ClickSpark>
     </div>
