@@ -11,7 +11,7 @@ const databases = new Databases(client);
 const DATABASE_ID = "696c7dc0000d7998f391";
 const SHENG_COLLECTION_ID = "sheng";
 
-const SITE_URL = "https://sheng.buzz";
+const SITE_URL = "https://sheng.b7.co.ke";
 
 async function getAllWords() {
   const words = [];
@@ -55,7 +55,7 @@ function escapeXml(value) {
 }
 
 async function generateSitemap() {
-  console.log("🚀 Generating Sheng.buzz sitemap...");
+  console.log("🚀 Generating Sheng.b7.co.ke sitemap...");
 
   const words = await getAllWords();
 
@@ -138,7 +138,7 @@ ${urls
   );
 
   console.log(
-    `🔗 https://sheng.buzz/sitemap.xml`
+    `🔗 https://sheng.b7.co.ke/sitemap.xml`
   );
 }
 

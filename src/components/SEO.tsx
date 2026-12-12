@@ -19,7 +19,7 @@ image = "/assets/images/sheng.png",
 keywords = [],
 structuredData,
 }: SEOProps) {
-const siteUrl = "https://sheng.buzz";
+const siteUrl = "https://sheng.b7.co.ke";
 
 const cleanPath = path.startsWith("/")
 ? path
@@ -81,12 +81,12 @@ return ( <Helmet>
 
   <meta
     name="application-name"
-    content="Sheng.buzz"
+    content="Sheng.b7.co.ke"
   />
 
   <meta
     name="author"
-    content="Sheng.buzz"
+    content="Sheng.b7.co.ke"
   />
 
 
@@ -119,12 +119,12 @@ return ( <Helmet>
 
   <meta
     property="og:image:alt"
-    content="Sheng.buzz — Kenyan Sheng Dictionary"
+    content="Sheng.b7.co.ke — Kenyan Sheng Dictionary"
   />
 
   <meta
     property="og:site_name"
-    content="Sheng.buzz"
+    content="Sheng.b7.co.ke"
   />
 
   <meta

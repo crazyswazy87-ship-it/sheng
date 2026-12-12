@@ -97,8 +97,8 @@ if (!shengWord) {
 return (
 <>
 <SEO
-title="Sheng Word Not Found | Sheng.buzz"
-description="This Sheng word could not be found in the Sheng.buzz Kenyan Sheng dictionary."
+title="Sheng Word Not Found | Sheng.b7.co.ke"
+description="This Sheng word could not be found in the Sheng.b7.co.ke Kenyan Sheng dictionary."
 path={`/word/${encodeURIComponent(
             word ?? ""
           )}`}
@@ -109,7 +109,7 @@ path={`/word/${encodeURIComponent(
 
       <nav aria-label="Breadcrumb">
         <Link to="/">
-          Sheng.buzz
+          Sheng.b7.co.ke
         </Link>
 
         {" / "}
@@ -126,7 +126,7 @@ path={`/word/${encodeURIComponent(
 
         <p>
           We couldn't find this word in
-          the Sheng.buzz dictionary.
+          the Sheng.b7.co.ke dictionary.
         </p>
 
         <Link to="/catalogue">
@@ -199,13 +199,13 @@ const canonicalPath =
     )}`;
 
 const title =
-`${displayWord} Meaning in Sheng | Sheng.buzz`;
+`${displayWord} Meaning in Sheng | Sheng.b7.co.ke`;
 
 const description =
 `${displayWord} means "${shengWord.english}" in Sheng. ` +
 `Learn the meaning of ${displayWord}, its English ` +
 `and Swahili translations, aliases and related ` +
-`Sheng vocabulary on Sheng.buzz.`;
+`Sheng vocabulary on Sheng.b7.co.ke.`;
 
 /*
 
@@ -226,7 +226,7 @@ description:
   shengWord.englishMeaning,
 
 url:
-  `https://sheng.buzz${canonicalPath}`,
+  `https://sheng.b7.co.ke${canonicalPath}`,
 
 inLanguage: "en-KE",
 
@@ -242,7 +242,7 @@ inDefinedTermSet: {
     "A growing dictionary of Kenyan Sheng words, meanings, translations and slang.",
 
   url:
-    "https://sheng.buzz/catalogue",
+    "https://sheng.b7.co.ke/catalogue",
 },
 
 
@@ -291,7 +291,7 @@ keywords={[
     >
 
       <Link to="/">
-        Sheng.buzz
+        Sheng.b7.co.ke
       </Link>
 
       {" / "}
@@ -451,7 +451,7 @@ keywords={[
         </p>
 
         <p>
-          Sheng.buzz documents Sheng
+          Sheng.b7.co.ke documents Sheng
           vocabulary to help people
           understand and keep up with
           Kenya's changing language.

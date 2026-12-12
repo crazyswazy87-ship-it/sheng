@@ -86,8 +86,8 @@ loadWords();
 
 return (
 <> <SEO
-     title="Sheng Dictionary — Kenyan Sheng Words & Meanings | Sheng.buzz"
-     description="Explore the Sheng.buzz dictionary of Kenyan Sheng words, slang, meanings, translations, aliases and categories."
+     title="Sheng Dictionary — Kenyan Sheng Words & Meanings | Sheng.b7.co.ke"
+     description="Explore the Sheng.b7.co.ke dictionary of Kenyan Sheng words, slang, meanings, translations, aliases and categories."
      path="/catalogue"
    />
 
@@ -96,7 +96,7 @@ return (
 
     <header className="catalogue-header">
 
-      <p>SHENG.BUZZ DICTIONARY</p>
+      <p>SHENG.B7.CO.KE DICTIONARY</p>
 
       <h1>
         The Sheng Dictionary
@@ -206,7 +206,7 @@ return (
       <p>
         New words appear, old words change meaning, and
         different communities can use the same word in
-        different ways. Sheng.buzz documents this evolving
+        different ways. Sheng.b7.co.ke documents this evolving
         vocabulary and helps people understand the language
         through definitions, translations and examples.
       </p>

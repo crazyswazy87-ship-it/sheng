@@ -625,8 +625,8 @@ useEffect(() => {
   return (
     <>
     <SEO
-      title="Sheng.buzz — Kenya's AI-Powered Sheng Dictionary"
-      description="Sheng.buzz is an AI-powered Sheng dictionary and language companion for understanding Kenya's evolving Sheng, slang, meanings, translations and expressions."
+      title="Sheng.b7.co.ke — Kenya's AI-Powered Sheng Dictionary"
+      description="Sheng.b7.co.ke is an AI-powered Sheng dictionary and language companion for understanding Kenya's evolving Sheng, slang, meanings, translations and expressions."
       path="/"
     />
 
