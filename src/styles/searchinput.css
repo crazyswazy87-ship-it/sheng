@@ -1,0 +1,989 @@
+
+/* =========================================
+   SEARCH ROW
+========================================= */
+
+.search-input-component .b2x-search-container {
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px;
+  padding: 5px 7px 5px 13px;
+
+  background: rgba(10,10,10,.88);
+
+  overflow: visible;
+
+  transition:
+    border-color .3s ease,
+    box-shadow .3s ease,
+    background .3s ease;
+}
+
+/* =========================================
+   GREY SEARCH PILL
+========================================= */
+
+.search-input-component .b2x-input-shell {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px 0 18px;
+  gap: 8px;
+
+  border-radius: 999px;
+  background: rgba(115, 115, 115, 0.13);
+
+  border: 1px solid rgba(255,255,255,0.055);
+
+  transition:
+    background .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.search-input-component .b2x-input-shell:focus-within {
+  background: rgba(255,255,255,0.075);
+  border-color: rgba(255,255,255,0.13);
+}
+
+/* INPUT */
+
+.search-input-component .b2x-input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+
+  padding: 0;
+  margin: 0;
+
+  border: none;
+  outline: none;
+  border-radius: 0;
+
+  color: #fff;
+  background: transparent;
+
+  font-size: 15px;
+  font-family: inherit;
+  letter-spacing: 0;
+
+  box-shadow: none !important;
+}
+
+.search-input-component .b2x-input::placeholder {
+  color: rgba(255,255,255,.43);
+}
+
+/* =========================================
+   FILTER BUTTON INSIDE GREY PILL
+========================================= */
+
+
+
+.search-input-component .b2x-discovery-toggle {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+
+  padding: 0;
+  margin: 0;
+
+  border: none;
+  border-radius: 50%;
+
+  color: rgba(255,255,255,.85);
+  background: transparent;
+
+  cursor: pointer;
+
+  transition:
+    background .25s ease,
+    border-color .25s ease,
+    transform .25s ease,
+    color .25s ease;
+}
+
+.search-input-component .b2x-discovery-toggle:hover {
+  color: #7cff67;
+  border: none;
+  background-color: transparent;
+}
+
+.search-input-component .b2x-discovery-toggle-open {
+  color: #7cff67;
+  animation: forwards;
+}
+
+.search-input-component .b2x-discovery-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform .3s ease;
+}
+
+.search-input-component .b2x-discovery-toggle-open svg {
+  transform: rotate(180deg);
+}
+
+/* =========================================
+   STRANDS — OUTSIDE SEARCH PILL
+========================================= */
+
+.search-input-component .b2x-search-btn {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+
+  padding: 0;
+  margin: 0;
+
+  overflow: hidden;
+
+  border: 0;
+  border-radius: 50%;
+
+  background: transparent;
+
+  cursor: pointer;
+
+  transition:
+    transform .2s ease,
+    opacity .2s ease,
+    filter .2s ease;
+}
+
+.search-input-component .b2x-search-btn:disabled {
+  cursor: default;
+  opacity: .85;
+}
+
+.search-input-component .b2x-search-btn:active:not(:disabled) {
+  transform: scale(.92);
+}
+
+.search-input-component .b2x-search-btn .strands-container {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.search-input-component .b2x-search-btn canvas,
+.search-input-component .b2x-search-btn svg {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+  .search-input-component .b2x-search-container {
+    gap: 8px;
+  }
+
+  .search-input-component .b2x-input-shell {
+    height: 44px;
+    padding-left: 14px;
+    padding-right: 6px;
+  }
+
+  .search-input-component .b2x-input {
+    font-size: 13px;
+  }
+
+  .search-input-component .b2x-discovery-toggle {
+    flex-basis: 35px;
+    width: 35px;
+    min-width: 35px;
+    height: 35px;
+  }
+
+  .search-input-component .b2x-search-btn {
+    flex-basis: 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .search-input-component .b2x-search-container {
+    gap: 5px;
+  }
+
+  .search-input-component .b2x-input-shell {
+    padding-left: 12px;
+  }
+
+  .search-input-component .b2x-search-btn {
+    flex-basis: 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+}
+
+
+/* =========================================================
+   DISCOVERY PANEL
+   ========================================================= */
+
+.search-input-component .b2x-discovery-panel {
+  position: absolute !important;
+
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(100% + 12px) !important;
+
+  z-index: 10001;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-width: 0;
+  max-height: min(48dvh, 430px);
+
+  padding: 13px 14px 11px;
+
+  box-sizing: border-box;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 19px;
+
+  color: #f7f7f7;
+  background: rgba(8,10,11,.97);
+
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+
+  box-shadow:
+    0 18px 55px rgba(0,0,0,.62),
+    inset 0 1px rgba(255,255,255,.035);
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.2) transparent;
+
+  transform-origin: bottom center;
+
+  animation: shengDiscoveryReveal .45s cubic-bezier(.16,1,.3,1) both;
+}
+
+.search-input-component .b2x-discovery-panel::-webkit-scrollbar {
+  width: 4px;
+}
+
+.search-input-component .b2x-discovery-panel::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.2);
+  border-radius: 10px;
+}
+
+@keyframes shengDiscoveryReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.985);
+    filter: blur(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* =========================================================
+   PANEL HEADER
+   ========================================================= */
+
+.search-input-component .b2x-discovery-heading {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-width: 0;
+
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+/* =========================================================
+   CATEGORY CAROUSEL
+   ========================================================= */
+
+.search-input-component .category-carousel {
+  position: relative !important;
+
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+
+  align-items: center;
+
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+  height: auto !important;
+
+  gap: 7px;
+
+  margin: 0 !important;
+  padding: 3px 1px 9px !important;
+
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+
+  scrollbar-width: none;
+
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+
+  -webkit-overflow-scrolling: touch;
+}
+
+.search-input-component .category-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+/* Individual category */
+
+.search-input-component .category-card {
+  position: relative;
+
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none;
+
+  height: 35px !important;
+  min-height: 35px !important;
+
+  padding: 0 12px !important;
+  margin: 0 !important;
+
+  box-sizing: border-box;
+
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+
+  color: rgba(255,255,255,.78);
+  background: rgba(255,255,255,.045);
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transform: none;
+
+  transition:
+    color .2s ease,
+    background .2s ease,
+    border-color .2s ease;
+}
+
+.search-input-component .category-card:hover {
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  border-color: rgba(124,255,103,.35);
+}
+
+.search-input-component .category-card.active {
+  color: #101510;
+  background: #7cff67;
+  border-color: #7cff67;
+  font-weight: 700;
+}
+
+.search-input-component .category-card .emoji {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* =========================================================
+   DISCOVERY CAPTION
+   ========================================================= */
+
+.search-input-component .b2x-discovery-caption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  color: rgba(255,255,255,.43);
+
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.search-input-component .b2x-discovery-caption svg {
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   SUGGESTIONS
+   ========================================================= */
+
+.search-input-component .b2x-prompt-list {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+}
+
+.search-input-component .b2x-prompt-item {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+
+  gap: 10px;
+  padding: 7px;
+
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.075);
+
+  color: inherit;
+  text-align: left;
+  background: transparent;
+
+  cursor: pointer;
+
+  transition: background .2s ease;
+}
+
+.search-input-component .b2x-prompt-item:hover {
+  background: rgba(255,255,255,.045);
+}
+
+.search-input-component .b2x-prompt-copy {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+
+.search-input-component .b2x-prompt-text {
+  color: rgba(255,255,255,.93);
+
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.search-input-component .b2x-prompt-category {
+  color: rgba(255,255,255,.42);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.search-input-component .b2x-prompt-item > svg {
+  flex: 0 0 auto;
+  color: #7cff67;
+
+  transition: transform .2s ease;
+}
+
+.search-input-component .b2x-prompt-item:hover > svg {
+  transform: translate(2px,-2px);
+}
+
+/* Empty state */
+
+.search-input-component .b2x-discovery-empty {
+  padding: 12px 7px;
+
+  color: rgba(255,255,255,.5);
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   SECTION HEADINGS
+   ========================================================= */
+
+.search-input-component .b2x-trending-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  min-width: 0;
+
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.search-input-component .b2x-trending-heading > span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  min-width: 0;
+
+  color: rgba(255,255,255,.88);
+
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.search-input-component .b2x-trending-heading svg {
+  flex-shrink: 0;
+  color: #ff7777;
+}
+
+.search-input-component .b2x-trending-heading small {
+  flex-shrink: 0;
+
+  color: rgba(255,255,255,.4);
+  font-size: 9px;
+}
+
+/* =========================================================
+   TRENDING WORDS
+   ========================================================= */
+
+.search-input-component .b2x-trending-section {
+  width: 100%;
+  min-width: 0;
+  padding-top: 11px;
+}
+
+.search-input-component .b2x-trending-words {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+}
+
+.search-input-component .b2x-trending-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  max-width: 100%;
+
+  padding: 5px 10px;
+
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 999px;
+
+  color: rgba(255,255,255,.78);
+  background: rgba(255,255,255,.04);
+
+  font-family: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition:
+    color .2s ease,
+    border-color .2s ease,
+    background .2s ease;
+}
+
+.search-input-component .b2x-trending-chip:hover {
+  color: #7cff67;
+  border-color: rgba(124,255,103,.4);
+  background: rgba(124,255,103,.06);
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.search-input-component .b2x-discovery-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: 11px;
+  padding-top: 9px;
+
+  border-top: 1px solid rgba(255,255,255,.07);
+
+  color: rgba(255,255,255,.32);
+
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   TABLET
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .search-input-component .b2x-discovery-panel {
+    max-height: min(45dvh, 390px);
+    padding: 11px 12px 10px;
+    border-radius: 17px;
+  }
+
+  .search-input-component .category-card {
+    height: 33px !important;
+    min-height: 33px !important;
+    padding: 0 11px !important;
+    font-size: 10px;
+  }
+
+  .search-input-component .b2x-prompt-item {
+    min-height: 40px;
+  }
+}
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+  .search-input-component .b2x-search-container {
+    gap: 5px;
+  }
+
+  .search-input-component .b2x-input {
+    height: 44px;
+  }
+
+  .search-input-component .b2x-search-btn {
+    flex-basis: 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .search-input-component .b2x-discovery-toggle {
+    flex-basis: 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    margin-left: 2px;
+  }
+
+  .search-input-component .b2x-discovery-panel {
+    max-height: min(40dvh, 330px);
+    padding: 9px 10px 8px;
+    border-radius: 16px;
+    bottom: calc(100% + 9px) !important;
+  }
+
+  .search-input-component .b2x-discovery-heading {
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .search-input-component .category-carousel {
+    gap: 6px;
+    padding: 2px 0 7px !important;
+  }
+
+  .search-input-component .category-card {
+    height: 30px !important;
+    min-height: 30px !important;
+    gap: 5px;
+    padding: 0 9px !important;
+    font-size: 9px;
+  }
+
+  .search-input-component .category-card .emoji {
+    font-size: 11px;
+  }
+
+  .search-input-component .b2x-discovery-caption {
+    font-size: 8px;
+  }
+
+  .search-input-component .b2x-trending-heading {
+    margin-bottom: 5px;
+  }
+
+  .search-input-component .b2x-trending-heading > span {
+    font-size: 10px;
+  }
+
+  .search-input-component .b2x-prompt-item {
+    min-height: 35px;
+    gap: 7px;
+    padding: 5px;
+  }
+
+  .search-input-component .b2x-prompt-text {
+    font-size: 10px;
+  }
+
+  .search-input-component .b2x-prompt-category {
+    font-size: 8px;
+  }
+
+  .search-input-component .b2x-trending-section {
+    padding-top: 8px;
+  }
+
+  .search-input-component .b2x-trending-words {
+    gap: 5px;
+  }
+
+  .search-input-component .b2x-trending-chip {
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .search-input-component .b2x-discovery-footer {
+    display: none;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 380px) {
+  .search-input-component .b2x-discovery-panel {
+    max-height: 36dvh;
+    padding: 8px;
+  }
+
+  .search-input-component .b2x-search-container {
+    gap: 3px;
+  }
+
+  .search-input-component .b2x-search-btn {
+    flex-basis: 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+
+  .search-input-component .b2x-discovery-toggle {
+    flex-basis: 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .search-input-component .category-card {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 9px;
+  }
+
+  .search-input-component .b2x-prompt-item {
+    min-height: 33px;
+  }
+
+  .search-input-component .b2x-trending-chip {
+    padding: 4px 7px;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .search-input-component .b2x-discovery-panel {
+    animation: none;
+  }
+
+  .search-input-component * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+
+/* =========================================================
+   SHENG AI — IPHONE STYLE AUTO-HIDING SCROLLBAR
+   ========================================================= */
+
+/* Scrollable discovery panel */
+.search-input-component .b2x-discovery-panel {
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  overscroll-behavior: contain;
+}
+
+/* Firefox: hidden by default */
+.search-input-component .b2x-discovery-panel {
+  scrollbar-color: transparent transparent;
+}
+
+/* Chrome, Edge, Safari */
+.search-input-component .b2x-discovery-panel::-webkit-scrollbar {
+  width: 4px;
+  height: 0;
+}
+
+.search-input-component .b2x-discovery-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.search-input-component .b2x-discovery-panel::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 20px;
+}
+
+/* Show scrollbar during scrolling */
+.search-input-component .b2x-discovery-panel.is-scrolling {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.48) transparent;
+}
+
+.search-input-component .b2x-discovery-panel.is-scrolling::-webkit-scrollbar {
+  width: 4px;
+}
+
+.search-input-component .b2x-discovery-panel.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.48);
+  border-radius: 20px;
+}
+
+/* Slightly brighter on hover */
+.search-input-component .b2x-discovery-panel.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,.7);
+}
+
+/* Category carousel also gets clean scrolling */
+.search-input-component .category-carousel {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.search-input-component .category-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+
+/* =========================================
+   SHENG AI — SIGNATURE NEON GREEN
+   Primary: #7CFF67
+========================================= */
+
+:root {
+  --sheng-accent: #7CFF67;
+  --sheng-red: #FF2727;
+  --sheng-blue: #5798F4;
+  --sheng-black: #080A0B;
+}
+
+/* Search pill glow */
+.search-input-component .b2x-input-shell {
+  transition: all .3s ease;
+}
+
+.search-input-component .b2x-input-shell:focus-within {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgba(124,255,103,.10),
+    0 0 14px rgba(124,255,103,.14),
+    0 0 30px rgba(124,255,103,.08);
+}
+
+/* Keep glow when text exists */
+.search-input-component .b2x-input-shell.is-typing {
+  border-color: transparent;
+  box-shadow:
+    0 0 12px rgba(124,255,103,.09);
+}
+
+/* Stronger glow while typing */
+.search-input-component .b2x-input-shell.is-typing:focus-within {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgba(124,255,103,.15),
+    0 0 15px rgba(124,255,103,.2),
+    0 0 35px rgba(124,255,103,.12);
+}
+
+/* Input cursor */
+.search-input-component .b2x-input {
+  caret-color: transparent;
+}
+
+/* Active category */
+.search-input-component .category-card.active {
+  color: azure;
+  background: transparent;
+  border-color: var(--sheng-accent);
+}
+
+/* Hover effects */
+.search-input-component .category-card:hover {
+    border-color: green;
+}
+
+/* Trending hover */
+.search-input-component .b2x-trending-chip:hover {
+  color: var(--sheng-accent);
+  border-color:transparent;
+}
