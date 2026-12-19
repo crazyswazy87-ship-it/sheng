@@ -10,11 +10,11 @@ import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
 
 type ChatContent = {
-  english: string;
-  swahili: string;
-  englishMeaning: string;
-  swahiliMeaning: string;
-  aliases: string[];
+  english?: string;
+  swahili?: string;
+  englishMeaning?: string;
+  swahiliMeaning?: string;
+  aliases?: string[];
 };
 
 type ChatMessage = {
