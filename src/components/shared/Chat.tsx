@@ -4,6 +4,8 @@ import shengai from "../../../public/assets/icons/botsheng.png";
 import ShinyText from "../ShinyText";
 import Shuffle from "../Shuffle";
 import { useEffect, useRef, useState } from "react";
+import { Download, Link2, Share2 } from "lucide-react";
+import { downloadShengCard, shareShengCard } from "./shareCardExport";
 import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
 
@@ -150,6 +152,7 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                       </div>
                     ) : content ? (
                       <>
+                        <div className="share-card-visual" data-share-card>
                         <img
                           src={shengai}
                           alt="Sheng AI"
@@ -285,6 +288,56 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                             ))}
                           </div>
                         </div>
+                        </div>
+                        <div className="sheng-share-actions" aria-label="Share Sheng card">
+                          <button
+                            type="button"
+                            className="sheng-share-action"
+                            onClick={async (event) => {
+                              const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
+                              if (!card) return;
+                              try {
+                                await downloadShengCard(card, message.searchedWord || content.english || "sheng-word");
+                              } catch (error) {
+                                console.error("Could not export Sheng card:", error);
+                              }
+                            }}
+                          >
+                            <Download size={14} /><span>PNG</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="sheng-share-action"
+                            onClick={async () => {
+                              const word = message.searchedWord || content.english || "sheng-word";
+                              const url = window.location.origin + "/word/" + encodeURIComponent(word);
+                              try {
+                                await navigator.clipboard.writeText(url);
+                              } catch (error) {
+                                console.error("Could not copy Sheng link:", error);
+                              }
+                            }}
+                          >
+                            <Link2 size={14} /><span>Copy link</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="sheng-share-action"
+                            onClick={async (event) => {
+                              const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
+                              if (!card) return;
+                              const word = message.searchedWord || content.english || "sheng-word";
+                              const url = window.location.origin + "/word/" + encodeURIComponent(word);
+                              try {
+                                await shareShengCard(card, word, url);
+                              } catch (error) {
+                                if (error instanceof Error && error.name === "AbortError") return;
+                                console.error("Could not share Sheng card:", error);
+                              }
+                            }}
+                          >
+                            <Share2 size={14} /><span>Share</span>
+                          </button>
                         </div>
                       </>
                     ) : (
