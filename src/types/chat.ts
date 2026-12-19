@@ -1,3 +1,12 @@
+export interface ChatResult {
+  word?: string;
+  english?: string;
+  swahili?: string;
+  englishMeaning?: string;
+  swahiliMeaning?: string;
+  category?: string;
+}
+
 export type ChatMessage =
   | {
       id: string;
@@ -7,5 +16,5 @@ export type ChatMessage =
   | {
       id: string;
       type: "assistant";
-      result: any;
+      result: ChatResult;
     };

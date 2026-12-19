@@ -63,8 +63,8 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
     }
 
     const timer = window.setTimeout(() => {
-      setExpanded((prev) => ({
-        ...prev,
+      setExpanded((previous) => ({
+        ...previous,
         [latestMessage.id]: {
           english: true,
           swahili: true,
@@ -79,15 +79,18 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
     messageId: number,
     language: keyof ExpandedState
   ) => {
-    setExpanded((prev) => ({
-      ...prev,
+    setExpanded((previous) => ({
+      ...previous,
       [messageId]: {
-        english: prev[messageId]?.english ?? false,
-        swahili: prev[messageId]?.swahili ?? false,
-        [language]: !(prev[messageId]?.[language] ?? false),
+        english: previous[messageId]?.english ?? false,
+        swahili: previous[messageId]?.swahili ?? false,
+        [language]: !(previous[messageId]?.[language] ?? false),
       },
     }));
   };
+
+  const getShareUrl = (word: string) =>
+    `${window.location.origin}/word/${encodeURIComponent(word)}`;
 
   return (
     <div className="maasai">
@@ -108,7 +111,9 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
 
             return (
               <div key={message.id} className="message-row">
-                {/* USER */}
+
+                {/* USER MESSAGE */}
+
                 {message.role === "user" && (
                   <div className="sender-msg">
                     {typeof message.content === "string"
@@ -117,13 +122,19 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                   </div>
                 )}
 
-                {/* ASSISTANT */}
+                {/* ASSISTANT MESSAGE */}
+
                 {message.role === "assistant" && (
                   <div className="reply-msg">
+
                     {message.loading ? (
                       <div className="loader">
                         <Strands
-                          colors={["#7cff67", "#ff2727", "#5798f4"]}
+                          colors={[
+                            "#7cff67",
+                            "#ff2727",
+                            "#5798f4",
+                          ]}
                           count={3}
                           speed={1.7}
                           amplitude={1.9}
@@ -152,196 +163,294 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                       </div>
                     ) : content ? (
                       <>
-                        <div className="share-card-visual" data-share-card>
-                        <img
-                          src={shengai}
-                          alt="Sheng AI"
-                          className="molio"
-                        />
+                        {/* SHAREABLE SHENG CARD */}
 
-                        <div className="trns">
-                          {/* ENGLISH */}
-                          <div className="english-trans">
-                            <div
-                              className="lang-header"
-                              onClick={() =>
-                                toggleLanguage(message.id, "english")
-                              }
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(event) => {
-                                if (
-                                  event.key === "Enter" ||
-                                  event.key === " "
-                                ) {
-                                  event.preventDefault();
-                                  toggleLanguage(message.id, "english");
+                        <div
+                          className="share-card-visual"
+                          data-share-card
+                        >
+                          <img
+                            src={shengai}
+                            alt="Sheng AI"
+                            className="molio"
+                          />
+
+                          <div className="trns">
+
+                            {/* ENGLISH */}
+
+                            <div className="english-trans">
+                              <div
+                                className="lang-header"
+                                onClick={() =>
+                                  toggleLanguage(
+                                    message.id,
+                                    "english"
+                                  )
                                 }
-                              }}
-                              aria-expanded={
-                                expanded[message.id]?.english ?? false
-                              }
-                            >
-                              <span className="eng">English</span>
-
-                              <GoChevronDown
-                                className={
-                                  expanded[message.id]?.english
-                                    ? "arrow rotate"
-                                    : "arrow"
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(event) => {
+                                  if (
+                                    event.key === "Enter" ||
+                                    event.key === " "
+                                  ) {
+                                    event.preventDefault();
+                                    toggleLanguage(
+                                      message.id,
+                                      "english"
+                                    );
+                                  }
+                                }}
+                                aria-expanded={
+                                  expanded[message.id]?.english ?? false
                                 }
-                              />
-                            </div>
-
-                            <div className="mattopa">
-                              <Shuffle
-                                text={content.english ?? ""}
-                                className="descript"
-                                shuffleDirection="right"
-                                duration={0.25}
-                              />
-
-                              {expanded[message.id]?.english && (
-                                <p className="meaning">
-                                  {content.englishMeaning ?? ""}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* SWAHILI */}
-                          <div className="swahili-trans">
-                            <div
-                              className="lang-header"
-                              onClick={() =>
-                                toggleLanguage(message.id, "swahili")
-                              }
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(event) => {
-                                if (
-                                  event.key === "Enter" ||
-                                  event.key === " "
-                                ) {
-                                  event.preventDefault();
-                                  toggleLanguage(message.id, "swahili");
-                                }
-                              }}
-                              aria-expanded={
-                                expanded[message.id]?.swahili ?? false
-                              }
-                            >
-                              <span className="swa">Swahili</span>
-
-                              <GoChevronDown
-                                className={
-                                  expanded[message.id]?.swahili
-                                    ? "arrow rotate"
-                                    : "arrow"
-                                }
-                              />
-                            </div>
-
-                            <div className="mattopa">
-                              <Shuffle
-                                text={content.swahili ?? ""}
-                                className="descript"
-                                shuffleDirection="right"
-                                duration={0.25}
-                              />
-
-                              {expanded[message.id]?.swahili && (
-                                <p className="meaning">
-                                  {content.swahiliMeaning ?? ""}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        {/* ALIASES */}
-                        <div className="sheng-trans">
-                          <span className="slang">
-                            Also in
-                            <div className="angel">
-                              <div className="io">S</div>
-                              <div className="oi">H</div>
-                              <div className="oo">E</div>
-                              <div className="ii">N</div>
-                              <div className="ioi">G</div>
-                            </div>
-                          </span>
-
-                          <div className="shengz">
-                            {content.aliases?.map((word, index) => (
-                              <button
-                                key={`${word}-${index}`}
-                                type="button"
-                                className="alias-button"
-                                onClick={() => search(word)}
                               >
-                                <ShinyText
-                                  text={word}
-                                  className="ans"
-                                  speed={1}
-                                  shineColor="#fff"
+                                <span className="eng">
+                                  English
+                                </span>
+
+                                <GoChevronDown
+                                  className={
+                                    expanded[message.id]?.english
+                                      ? "arrow rotate"
+                                      : "arrow"
+                                  }
                                 />
-                              </button>
-                            ))}
+                              </div>
+
+                              <div className="mattopa">
+                                <Shuffle
+                                  text={content.english ?? ""}
+                                  className="descript"
+                                  shuffleDirection="right"
+                                  duration={0.25}
+                                />
+
+                                {expanded[message.id]?.english && (
+                                  <p className="meaning">
+                                    {content.englishMeaning ?? ""}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* SWAHILI */}
+
+                            <div className="swahili-trans">
+                              <div
+                                className="lang-header"
+                                onClick={() =>
+                                  toggleLanguage(
+                                    message.id,
+                                    "swahili"
+                                  )
+                                }
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(event) => {
+                                  if (
+                                    event.key === "Enter" ||
+                                    event.key === " "
+                                  ) {
+                                    event.preventDefault();
+                                    toggleLanguage(
+                                      message.id,
+                                      "swahili"
+                                    );
+                                  }
+                                }}
+                                aria-expanded={
+                                  expanded[message.id]?.swahili ?? false
+                                }
+                              >
+                                <span className="swa">
+                                  Swahili
+                                </span>
+
+                                <GoChevronDown
+                                  className={
+                                    expanded[message.id]?.swahili
+                                      ? "arrow rotate"
+                                      : "arrow"
+                                  }
+                                />
+                              </div>
+
+                              <div className="mattopa">
+                                <Shuffle
+                                  text={content.swahili ?? ""}
+                                  className="descript"
+                                  shuffleDirection="right"
+                                  duration={0.25}
+                                />
+
+                                {expanded[message.id]?.swahili && (
+                                  <p className="meaning">
+                                    {content.swahiliMeaning ?? ""}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* SHENG ALIASES */}
+
+                            <div className="sheng-trans">
+                              <span className="slang">
+                                Also in
+
+                                <div className="angel">
+                                  <div className="io">S</div>
+                                  <div className="oi">H</div>
+                                  <div className="oo">E</div>
+                                  <div className="ii">N</div>
+                                  <div className="ioi">G</div>
+                                </div>
+                              </span>
+
+                              <div className="shengz">
+                                {content.aliases?.map(
+                                  (word, index) => (
+                                    <button
+                                      key={`${word}-${index}`}
+                                      type="button"
+                                      className="alias-button"
+                                      onClick={() => search(word)}
+                                    >
+                                      <ShinyText
+                                        text={word}
+                                        className="ans"
+                                        speed={1}
+                                        shineColor="#fff"
+                                      />
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+
                           </div>
                         </div>
-                        </div>
-                        <div className="sheng-share-actions" aria-label="Share Sheng card">
+
+                        {/* SHARE ACTIONS */}
+
+                        <div
+                          className="sheng-share-actions"
+                          aria-label="Share Sheng card"
+                        >
+                          {/* DOWNLOAD PNG */}
+
                           <button
                             type="button"
                             className="sheng-share-action"
                             onClick={async (event) => {
-                              const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
+                              const card = event.currentTarget
+                                .closest(".reply-msg")
+                                ?.querySelector<HTMLElement>(
+                                  "[data-share-card]"
+                                );
+
                               if (!card) return;
+
                               try {
-                                await downloadShengCard(card, message.searchedWord || content.english || "sheng-word");
+                                await downloadShengCard(
+                                  card,
+                                  message.searchedWord ||
+                                    content.english ||
+                                    "sheng-word"
+                                );
                               } catch (error) {
-                                console.error("Could not export Sheng card:", error);
+                                console.error(
+                                  "Could not export Sheng card:",
+                                  error
+                                );
                               }
                             }}
                           >
-                            <Download size={14} /><span>PNG</span>
+                            <Download size={14} />
+                            <span>PNG</span>
                           </button>
+
+                          {/* COPY EMBEDDED URL */}
+
                           <button
                             type="button"
                             className="sheng-share-action"
                             onClick={async () => {
-                              const word = message.searchedWord || content.english || "sheng-word";
-                              const url = window.location.origin + "/word/" + encodeURIComponent(word);
+                              const word =
+                                message.searchedWord ||
+                                content.english ||
+                                "sheng-word";
+
+                              const url = getShareUrl(word);
+
                               try {
-                                await navigator.clipboard.writeText(url);
+                                await navigator.clipboard.writeText(
+                                  url
+                                );
                               } catch (error) {
-                                console.error("Could not copy Sheng link:", error);
+                                console.error(
+                                  "Could not copy Sheng link:",
+                                  error
+                                );
                               }
                             }}
                           >
-                            <Link2 size={14} /><span>Copy link</span>
+                            <Link2 size={14} />
+                            <span>Copy link</span>
                           </button>
+
+                          {/* NATIVE SHARE */}
+
                           <button
                             type="button"
                             className="sheng-share-action"
                             onClick={async (event) => {
-                              const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
+                              const card = event.currentTarget
+                                .closest(".reply-msg")
+                                ?.querySelector<HTMLElement>(
+                                  "[data-share-card]"
+                                );
+
                               if (!card) return;
-                              const word = message.searchedWord || content.english || "sheng-word";
-                              const url = window.location.origin + "/word/" + encodeURIComponent(word);
+
+                              const word =
+                                message.searchedWord ||
+                                content.english ||
+                                "sheng-word";
+
+                              const url = getShareUrl(word);
+
                               try {
-                                await shareShengCard(card, word, url);
+                                await shareShengCard(
+                                  card,
+                                  word,
+                                  url
+                                );
                               } catch (error) {
-                                if (error instanceof Error && error.name === "AbortError") return;
-                                console.error("Could not share Sheng card:", error);
+                                if (
+                                  error instanceof Error &&
+                                  error.name === "AbortError"
+                                ) {
+                                  return;
+                                }
+
+                                console.error(
+                                  "Could not share Sheng card:",
+                                  error
+                                );
                               }
                             }}
                           >
-                            <Share2 size={14} /><span>Share</span>
+                            <Share2 size={14} />
+                            <span>Share</span>
                           </button>
                         </div>
                       </>
                     ) : (
+
                       /* NO RESULT */
+
                       <div className="no-result">
                         <img
                           src={shengai}
@@ -359,17 +468,24 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                           </p>
 
                           <button
+                            type="button"
                             className="deep-search-btn"
                             onClick={() => {
-                              if (deepSearch && message.searchedWord) {
+                              if (
+                                deepSearch &&
+                                message.searchedWord
+                              ) {
                                 deepSearch(message.searchedWord);
                               }
                             }}
                             disabled={
-                              !deepSearch || !message.searchedWord
+                              !deepSearch ||
+                              !message.searchedWord
                             }
                           >
-                            <span className="deep-search-icon">⌁</span>
+                            <span className="deep-search-icon">
+                              ⌁
+                            </span>
 
                             <span className="deep-search-copy">
                               <strong>Deep Search</strong>
@@ -378,7 +494,9 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                               </small>
                             </span>
 
-                            <span className="deep-search-arrow">→</span>
+                            <span className="deep-search-arrow">
+                              →
+                            </span>
                           </button>
                         </div>
                       </div>

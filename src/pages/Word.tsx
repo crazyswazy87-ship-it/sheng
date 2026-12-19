@@ -20,19 +20,40 @@ interface ShengWord {
   popularity: number;
 }
 
+interface WordPageState {
+  requestedWord: string;
+  loading: boolean;
+  data: ShengWord | null;
+}
+
 const SITE_URL = "https://sheng.b7.co.ke";
+
+const EMPTY_STATE: WordPageState = {
+  requestedWord: "",
+  loading: true,
+  data: null,
+};
+
+const decodeWord = (value: string): string => {
+  try {
+    return decodeURIComponent(value).trim();
+  } catch {
+    return value.trim();
+  }
+};
 
 const Word = () => {
   const { word } = useParams<{ word: string }>();
 
-  const [shengWord, setShengWord] =
-    useState<ShengWord | null>(null);
+  const requestedWord = word ?? "";
+  const normalizedWord = decodeWord(requestedWord).toLowerCase();
 
-  const [loading, setLoading] = useState(true);
+  const [pageState, setPageState] =
+    useState<WordPageState>(EMPTY_STATE);
 
   /*
    * ==========================================
-   * LOAD WORD
+   * LOAD WORD FROM APPWRITE
    * ==========================================
    */
 
@@ -40,49 +61,67 @@ const Word = () => {
     let active = true;
 
     const loadWord = async () => {
-      if (!word) {
-        setShengWord(null);
-        setLoading(false);
+      // Defer state updates outside the synchronous effect body.
+      await Promise.resolve();
+
+      if (!normalizedWord) {
+        if (active) {
+          setPageState({
+            requestedWord,
+            loading: false,
+            data: null,
+          });
+        }
         return;
       }
 
       try {
-        const decodedWord = decodeURIComponent(word)
-          .trim()
-          .toLowerCase();
-
-        const result = await getWordByName(decodedWord);
+        const result = await getWordByName(normalizedWord);
 
         if (active) {
-          setShengWord(result as ShengWord | null);
+          setPageState({
+            requestedWord,
+            loading: false,
+            data: result
+              ? (result as ShengWord)
+              : null,
+          });
         }
       } catch (error) {
-        console.error("Failed to load Sheng word:", error);
+        console.error(
+          "Failed to load Sheng word:",
+          error
+        );
 
         if (active) {
-          setShengWord(null);
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
+          setPageState({
+            requestedWord,
+            loading: false,
+            data: null,
+          });
         }
       }
     };
 
-    setLoading(true);
-    setShengWord(null);
-    loadWord();
+    void loadWord();
 
     return () => {
       active = false;
     };
-  }, [word]);
+  }, [normalizedWord, requestedWord]);
 
   /*
    * ==========================================
-   * LOADING
+   * LOADING STATE
    * ==========================================
    */
+
+  // Prevent showing an old word during navigation.
+  const isCurrentRequest =
+    pageState.requestedWord === requestedWord;
+
+  const loading =
+    !isCurrentRequest || pageState.loading;
 
   if (loading) {
     return (
@@ -91,6 +130,8 @@ const Word = () => {
       </main>
     );
   }
+
+  const shengWord = pageState.data;
 
   /*
    * ==========================================
@@ -104,7 +145,7 @@ const Word = () => {
         <SEO
           title="Sheng Word Not Found | Sheng"
           description="This Sheng word could not be found in the Kenyan Sheng dictionary."
-          path={`/word/${encodeURIComponent(word ?? "")}`}
+          path={`/word/${encodeURIComponent(normalizedWord)}`}
           noIndex
         />
 
@@ -139,13 +180,9 @@ const Word = () => {
 
   const displayWord = shengWord.word.trim();
 
-  const requestedWord = decodeURIComponent(word || "")
-    .trim()
-    .toLowerCase();
-
   const canonicalWord = displayWord.toLowerCase();
 
-  const isAlias = requestedWord !== canonicalWord;
+  const isAlias = normalizedWord !== canonicalWord;
 
   /*
    * ==========================================
@@ -174,16 +211,24 @@ const Word = () => {
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
 
   const englishMeaning =
-    shengWord.englishMeaning?.trim() || shengWord.english;
+    shengWord.englishMeaning?.trim() ||
+    shengWord.english;
 
   const swahiliMeaning =
-    shengWord.swahiliMeaning?.trim() || shengWord.swahili;
+    shengWord.swahiliMeaning?.trim() ||
+    shengWord.swahili;
 
   const description =
     `Discover the meaning of ${displayWord} in Kenyan Sheng. ` +
     `${displayWord} means ${shengWord.english}. ` +
     `${englishMeaning} Learn its Swahili translation and usage ` +
     `in the Sheng dictionary.`;
+
+  /*
+   * ==========================================
+   * ALIASES
+   * ==========================================
+   */
 
   const aliases = [
     ...new Set(
@@ -199,7 +244,7 @@ const Word = () => {
 
   /*
    * ==========================================
-   * DEFINED TERM SCHEMA
+   * STRUCTURED DATA
    * ==========================================
    */
 
@@ -207,19 +252,13 @@ const Word = () => {
     {
       "@context": "https://schema.org",
       "@type": "DefinedTerm",
-
       "@id": `${canonicalUrl}#definition`,
 
       name: displayWord,
-
       description: englishMeaning,
-
       url: canonicalUrl,
-
       inLanguage: "en-KE",
-
       alternateName: aliases,
-
       termCode: displayWord,
 
       inDefinedTermSet: {
@@ -234,24 +273,14 @@ const Word = () => {
       },
     },
 
-    /*
-     * ==========================================
-     * WEBPAGE SCHEMA
-     * ==========================================
-     */
-
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-
       "@id": `${canonicalUrl}#webpage`,
 
       url: canonicalUrl,
-
       name: `${displayWord} Meaning in Sheng`,
-
       description,
-
       inLanguage: "en-KE",
 
       mainEntity: {
@@ -269,16 +298,9 @@ const Word = () => {
       },
     },
 
-    /*
-     * ==========================================
-     * BREADCRUMB SCHEMA
-     * ==========================================
-     */
-
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-
       "@id": `${canonicalUrl}#breadcrumb`,
 
       itemListElement: [
@@ -332,6 +354,7 @@ const Word = () => {
       />
 
       <main className="sheng-word-page">
+
         {/* BREADCRUMB */}
 
         <nav aria-label="Breadcrumb">
