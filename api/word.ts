@@ -171,14 +171,18 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     console.error("Sheng social metadata handler failed:", error);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
-    res.status(200).send(
-      '<!doctype html><html lang="en-KE"><head><meta charset="utf-8">' +
-      '<title>Sheng — Kenyan Sheng Dictionary</title>' +
-      '<meta name="description" content="Explore the Kenyan Sheng dictionary.">' +
-      '<meta property="og:title" content="Sheng — Kenyan Sheng Dictionary">' +
-      '<meta property="og:image" content="' + DEFAULT_IMAGE + '">' +
-      '</head><body><div id="root"></div>' +
-      '<script type="module" src="/src/main.tsx"></script></body></html>',
-    );
+
+    // Keep the actual production SPA available if the metadata lookup is unavailable.
+    try {
+      const shellResponse = await fetch(SITE_URL + "/index.html");
+      if (shellResponse.ok) {
+        res.status(200).send(await shellResponse.text());
+        return;
+      }
+    } catch (shellError) {
+      console.error("Could not load the production app shell:", shellError);
+    }
+
+    res.status(503).send("Sheng is temporarily unavailable. Please try again shortly.");
   }
 }
