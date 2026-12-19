@@ -1,14 +1,10 @@
-
 import {
   useCallback,
   useEffect,
   useMemo,
-
   useState,
-  type JSX,
   type FormEvent,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 
 import {
@@ -52,7 +48,6 @@ import {
    ========================================================= */
 
 const MAX_REVEAL = 230;
-
 const HISTORY_STORAGE_KEY = "shengai_history";
 
 const clamp = (
@@ -60,6 +55,11 @@ const clamp = (
   min: number,
   max: number
 ): number => Math.max(min, Math.min(max, value));
+
+const normalize = (value: unknown): string =>
+  typeof value === "string"
+    ? value.trim().toLowerCase()
+    : "";
 
 /* =========================================================
    TYPES
@@ -87,34 +87,8 @@ export type ShengCategory = {
   label: string;
 };
 
-interface TileProps {
-  icon: ReactNode;
-  label: string;
-  active?: boolean;
-}
-
-function Tile({
-  icon,
-  label,
-  active,
-}: TileProps): JSX.Element {
-  return (
-    <div
-      className={`quick-settings-tile ${
-        active ? "quick-settings-tile-active" : ""
-      }`}
-    >
-      {icon}
-
-      <span className="quick-settings-tile-label">
-        {label}
-      </span>
-    </div>
-  );
-}
-
 /* =========================================================
-   SHENG CATEGORIES
+   CATEGORIES
    ========================================================= */
 
 const categories: ShengCategory[] = [
@@ -165,6 +139,39 @@ const categories: ShengCategory[] = [
 ];
 
 /* =========================================================
+   HISTORY VALIDATION
+   ========================================================= */
+
+const loadSavedHistory = (): ChatHistory[] => {
+  try {
+    const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+
+    if (!saved) return [];
+
+    const parsed: unknown = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter((item): item is ChatHistory => {
+      if (!item || typeof item !== "object") return false;
+
+      const candidate = item as Record<string, unknown>;
+
+      return (
+        typeof candidate.id === "string" &&
+        typeof candidate.title === "string" &&
+        Array.isArray(candidate.messages) &&
+        typeof candidate.createdAt === "number" &&
+        typeof candidate.updatedAt === "number"
+      );
+    });
+  } catch (error) {
+    console.error("Failed to load ShengAI history:", error);
+    return [];
+  }
+};
+
+/* =========================================================
    HOME COMPONENT
    ========================================================= */
 
@@ -192,36 +199,8 @@ const Home = () => {
      ===================================================== */
 
   const [query, setQuery] = useState("");
-
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  const [history, setHistory] = useState<ChatHistory[]>(() => {
-    try {
-      const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
-      if (!saved) return [];
-
-      const parsed: unknown = JSON.parse(saved);
-      if (!Array.isArray(parsed)) return [];
-
-      return parsed.filter((item): item is ChatHistory => {
-        if (typeof item !== "object" || item === null) return false;
-
-        const candidate = item as Record<string, unknown>;
-
-        return (
-          typeof candidate.id === "string" &&
-          typeof candidate.title === "string" &&
-          Array.isArray(candidate.messages) &&
-          typeof candidate.createdAt === "number" &&
-          typeof candidate.updatedAt === "number"
-        );
-      });
-    } catch (error) {
-      console.error("Failed to load ShengAI history:", error);
-      localStorage.removeItem(HISTORY_STORAGE_KEY);
-      return [];
-    }
-  });
+  const [history, setHistory] = useState<ChatHistory[]>(loadSavedHistory);
 
   const [conversationId, setConversationId] =
     useState<string | null>(null);
@@ -241,13 +220,6 @@ const Home = () => {
   const [activeCategory, setActiveCategory] =
     useState("all");
 
-  const [placeholder, setPlaceholder] = useState("");
-
-  const normalize = (value: unknown): string =>
-    typeof value === "string"
-      ? value.trim().toLowerCase()
-      : "";
-
   /* =====================================================
      CATEGORY FILTERING
      ===================================================== */
@@ -259,19 +231,46 @@ const Home = () => {
 
     return discoveryWords.filter(
       (word) =>
-        normalize(word.category) === activeCategory
+        normalize(word.category).replace(/\s+/g, "-") ===
+        activeCategory
     );
   }, [discoveryWords, activeCategory]);
 
-  const activeWords = useMemo(() => {
-    return categoryWords
-      .map((word) => word.word)
-      .filter(
-        (word): word is string =>
-          typeof word === "string" &&
-          word.trim().length > 0
-      );
-  }, [categoryWords]);
+  const activeWords = useMemo(
+    () =>
+      categoryWords
+        .map((word) => word.word)
+        .filter(
+          (word): word is string =>
+            typeof word === "string" &&
+            word.trim().length > 0
+        ),
+    [categoryWords]
+  );
+
+  /* =====================================================
+     DYNAMIC SEARCH PLACEHOLDER
+     ===================================================== */
+
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+
+  const placeholder = useMemo(() => {
+    if (!activeWords.length) return "";
+
+    return activeWords[
+      placeholderIndex % activeWords.length
+    ];
+  }, [activeWords, placeholderIndex]);
+
+  useEffect(() => {
+    if (activeWords.length <= 1) return;
+
+    const interval = window.setInterval(() => {
+      setPlaceholderIndex((current) => current + 1);
+    }, 3000);
+
+    return () => window.clearInterval(interval);
+  }, [activeWords.length]);
 
   /* =====================================================
      LOAD APPWRITE WORDS
@@ -284,12 +283,12 @@ const Home = () => {
       const documents = await getWordsByCategory("all");
 
       const validDocuments = Array.isArray(documents)
-        ? (documents.filter(
+        ? documents.filter(
             (document) =>
               document &&
               typeof document.word === "string" &&
               document.word.trim().length > 0
-          ) as ShengWordDocument[])
+          )
         : [];
 
       setDiscoveryWords(validDocuments);
@@ -310,76 +309,31 @@ const Home = () => {
   }, [loadDiscoveryWords]);
 
   /* =====================================================
-     DYNAMIC SEARCH PLACEHOLDER
-     ===================================================== */
-
-  useEffect(() => {
-    if (!activeWords.length) {
-      setPlaceholder("");
-      return;
-    }
-
-    const updatePlaceholder = () => {
-      const randomIndex = Math.floor(
-        Math.random() * activeWords.length
-      );
-
-      setPlaceholder(activeWords[randomIndex]);
-    };
-
-    updatePlaceholder();
-
-    const interval = window.setInterval(
-      updatePlaceholder,
-      3000
-    );
-
-    return () => window.clearInterval(interval);
-  }, [activeWords]);
-
-  /* =====================================================
      HISTORY / MODALS
      ===================================================== */
 
   const [showHistory, setShowHistory] = useState(false);
-
   const [showAbout, setShowAbout] = useState(false);
+  const [showTermsOfUse, setShowTermsOfUse] = useState(false);
+  const [showSuggestSheng, setShowSuggestSheng] = useState(false);
 
-  const [showTermsOfUse, setShowTermsOfUse] =
-    useState(false);
-
-  const [showSuggestSheng, setShowSuggestSheng] =
-    useState(false);
-
-  const [suggestionWord, setSuggestionWord] =
-    useState("");
-
-  const [suggestionMeaning, setSuggestionMeaning] =
-    useState("");
-
-  const [suggestionExample, setSuggestionExample] =
-    useState("");
+  const [suggestionWord, setSuggestionWord] = useState("");
+  const [suggestionMeaning, setSuggestionMeaning] = useState("");
+  const [suggestionExample, setSuggestionExample] = useState("");
 
   const [submittingSuggestion, setSubmittingSuggestion] =
     useState(false);
 
-  const [suggestionMessage, setSuggestionMessage] =
-    useState("");
+  const [suggestionMessage, setSuggestionMessage] = useState("");
 
   /* =====================================================
      SUBSCRIPTION STATE
      ===================================================== */
 
-  const [showSubscribe, setShowSubscribe] =
-    useState(false);
-
+  const [showSubscribe, setShowSubscribe] = useState(false);
   const [email, setEmail] = useState("");
-
-  const [subscribing, setSubscribing] =
-    useState(false);
-
-  const [subscribeMessage, setSubscribeMessage] =
-    useState("");
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribeMessage, setSubscribeMessage] = useState("");
 
   /* =====================================================
      LOADER
@@ -415,10 +369,7 @@ const Home = () => {
             JSON.stringify(updated)
           );
         } catch (error) {
-          console.error(
-            "Failed to save ShengAI history:",
-            error
-          );
+          console.error("Failed to save ShengAI history:", error);
         }
 
         return updated;
@@ -465,7 +416,11 @@ const Home = () => {
 
   const loadCategoryWordsAndSelect = useCallback(
     (category: string) => {
-      setActiveCategory(category.toLowerCase());
+      setActiveCategory(
+        category.trim().toLowerCase().replace(/\s+/g, "-")
+      );
+
+      setPlaceholderIndex(0);
     },
     []
   );
@@ -480,10 +435,11 @@ const Home = () => {
 
       if (!currentQuery || searching) return;
 
-      if (typeof document !== "undefined") {
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
+      if (
+        typeof document !== "undefined" &&
+        document.activeElement instanceof HTMLElement
+      ) {
+        document.activeElement.blur();
       }
 
       const userId = Date.now();
@@ -532,15 +488,13 @@ const Home = () => {
 
           const now = Date.now();
 
-          const conversation: ChatHistory = {
+          saveHistory({
             id: activeConversationId,
             title: currentQuery.slice(0, 50),
             messages: finalMessages,
             createdAt: now,
             updatedAt: now,
-          };
-
-          saveHistory(conversation);
+          });
 
           return finalMessages;
         });
@@ -771,27 +725,27 @@ const Home = () => {
      MODAL OPENERS
      ===================================================== */
 
-  const openSuggestSheng = () => {
+  const openSuggestSheng = useCallback(() => {
     setReveal(0);
     setSuggestionMessage("");
     setShowSuggestSheng(true);
-  };
+  }, []);
 
-  const openAbout = () => {
+  const openAbout = useCallback(() => {
     setReveal(0);
     setShowAbout(true);
-  };
+  }, []);
 
-  const openTerms = () => {
+  const openTerms = useCallback(() => {
     setReveal(0);
     setShowTermsOfUse(true);
-  };
+  }, []);
 
-  const openSubscribe = () => {
+  const openSubscribe = useCallback(() => {
     setReveal(0);
     setSubscribeMessage("");
     setShowSubscribe(true);
-  };
+  }, []);
 
   /* =====================================================
      RENDER
@@ -805,9 +759,7 @@ const Home = () => {
         path="/"
       />
 
-      {/* =====================================================
-          LOADER
-          ===================================================== */}
+      {/* LOADER */}
 
       {isLoading && (
         <div className="sheng-loader">
@@ -843,9 +795,7 @@ const Home = () => {
 
       <div className="quick-settings-page">
 
-        {/* =================================================
-            HISTORY MODAL
-            ================================================= */}
+        {/* HISTORY MODAL */}
 
         {showHistory && (
           <div
@@ -879,9 +829,7 @@ const Home = () => {
               {history.length === 0 ? (
                 <div className="history-empty">
                   <History size={38} />
-
                   <h3>No conversations yet</h3>
-
                   <p>
                     Your ShengAI searches will appear here.
                   </p>
@@ -910,10 +858,7 @@ const Home = () => {
                       </div>
 
                       <div className="history-item-content">
-                        <strong>
-                          {conversation.title}
-                        </strong>
-
+                        <strong>{conversation.title}</strong>
                         <span>
                           {conversation.messages.length} messages
                         </span>
@@ -937,9 +882,7 @@ const Home = () => {
           </div>
         )}
 
-        {/* =================================================
-            SUBSCRIBE MODAL
-            ================================================= */}
+        {/* SUBSCRIBE MODAL */}
 
         {showSubscribe && (
           <div
@@ -969,7 +912,6 @@ const Home = () => {
 
               <div className="subscribe-content">
                 <Crown size={38} />
-
                 <h3>Never miss a Sheng drop.</h3>
 
                 <p>
@@ -989,10 +931,7 @@ const Home = () => {
                       required
                     />
 
-                    <button
-                      type="submit"
-                      disabled={subscribing}
-                    >
+                    <button type="submit" disabled={subscribing}>
                       {subscribing
                         ? "Joining..."
                         : "Keep me posted"}
@@ -1001,10 +940,7 @@ const Home = () => {
                 </form>
 
                 {subscribeMessage && (
-                  <p
-                    className="subscribe-message"
-                    role="status"
-                  >
+                  <p className="subscribe-message" role="status">
                     {subscribeMessage}
                   </p>
                 )}
@@ -1018,9 +954,7 @@ const Home = () => {
           </div>
         )}
 
-        {/* =================================================
-            ABOUT MODAL
-            ================================================= */}
+        {/* ABOUT MODAL */}
 
         {showAbout && (
           <div
@@ -1077,10 +1011,7 @@ const Home = () => {
                 </div>
 
                 <div className="about-tagline">
-                  <h3>
-                    We don't teach the streets Sheng.
-                  </h3>
-
+                  <h3>We don't teach the streets Sheng.</h3>
                   <strong>WE HELP YOU CATCH UP.</strong>
                 </div>
 
@@ -1106,10 +1037,7 @@ const Home = () => {
                   </h2>
 
                   <span>ECOSYSTEMS</span>
-
-                  <p>
-                    Built with AI. Inspired by the streets.
-                  </p>
+                  <p>Built with AI. Inspired by the streets.</p>
 
                   <div className="copyright">
                     © 2026 BLOCKSEVEN ECOSYSTEMS. All rights reserved.
@@ -1120,9 +1048,7 @@ const Home = () => {
           </div>
         )}
 
-        {/* =================================================
-            TERMS OF USE MODAL
-            ================================================= */}
+        {/* TERMS MODAL */}
 
         {showTermsOfUse && (
           <div
@@ -1156,7 +1082,6 @@ const Home = () => {
                 </span>
 
                 <h3>Welcome to ShengAI</h3>
-
                 <p>
                   ShengAI is a platform created to help people
                   discover, understand, and explore Sheng and its
@@ -1168,7 +1093,6 @@ const Home = () => {
                 </p>
 
                 <h3>1. About ShengAI</h3>
-
                 <p>
                   ShengAI provides information about Sheng words,
                   phrases, meanings, translations and usage.
@@ -1177,7 +1101,6 @@ const Home = () => {
                 </p>
 
                 <h3>2. Accuracy of Information</h3>
-
                 <p>
                   We aim to provide accurate information, but
                   cannot guarantee every definition, translation
@@ -1185,7 +1108,6 @@ const Home = () => {
                 </p>
 
                 <h3>3. User Contributions</h3>
-
                 <p>
                   Users may suggest new Sheng words, phrases,
                   meanings and examples. Submissions may be
@@ -1193,7 +1115,6 @@ const Home = () => {
                 </p>
 
                 <h3>4. Respect for Sheng</h3>
-
                 <p>
                   Sheng belongs to the communities and speakers
                   who create, use and evolve it. ShengAI does not
@@ -1201,7 +1122,6 @@ const Home = () => {
                 </p>
 
                 <h3>5. Acceptable Use</h3>
-
                 <p>You agree not to use ShengAI to:</p>
 
                 <ul>
@@ -1214,7 +1134,6 @@ const Home = () => {
                 </ul>
 
                 <h3>6. Our Database and Content</h3>
-
                 <p>
                   The ShengAI database, software, organization of
                   information and platform materials remain the
@@ -1222,14 +1141,12 @@ const Home = () => {
                 </p>
 
                 <h3>7. Service Availability</h3>
-
                 <p>
                   We work to keep ShengAI available and reliable,
                   but cannot guarantee uninterrupted service.
                 </p>
 
                 <h3>8. Intellectual Property</h3>
-
                 <p>
                   The ShengAI name, branding, interface, software,
                   database structure and original materials are
@@ -1237,20 +1154,17 @@ const Home = () => {
                 </p>
 
                 <h3>9. Privacy</h3>
-
                 <p>
                   Our handling of personal information is governed
                   by our Privacy Policy.
                 </p>
 
                 <h3>10. Changes to These Terms</h3>
-
                 <p>
                   We may update these Terms when necessary.
                 </p>
 
                 <h3>11. Contact</h3>
-
                 <p>
                   Contact the ShengAI team through the platform
                   for questions, suggestions or concerns.
@@ -1276,9 +1190,7 @@ const Home = () => {
           </div>
         )}
 
-        {/* =================================================
-            SUGGEST NEW SHENG MODAL
-            ================================================= */}
+        {/* SUGGEST NEW SHENG MODAL */}
 
         {showSuggestSheng && (
           <div
@@ -1357,10 +1269,7 @@ const Home = () => {
                 </div>
 
                 {suggestionMessage && (
-                  <div
-                    className="suggestion-message"
-                    role="status"
-                  >
+                  <div className="suggestion-message" role="status">
                     {suggestionMessage}
                   </div>
                 )}
@@ -1388,13 +1297,9 @@ const Home = () => {
           </div>
         )}
 
-        {/* =================================================
-            QUICK SETTINGS BACKGROUND
-            ================================================= */}
+        {/* QUICK SETTINGS BACKGROUND */}
 
         <div className="quick-settings-background">
-
-          {/* ROW ONE */}
 
           <div
             className="quick-settings-tiles-row"
@@ -1421,8 +1326,6 @@ const Home = () => {
             </button>
           </div>
 
-          {/* ROW TWO */}
-
           <div
             className="quick-settings-tiles-row"
             style={{
@@ -1447,8 +1350,6 @@ const Home = () => {
               <span>About</span>
             </button>
           </div>
-
-          {/* ROW THREE */}
 
           <div
             className="quick-settings-tiles-row"
@@ -1516,9 +1417,7 @@ const Home = () => {
           </div>
         </div>
 
-        {/* =================================================
-            MAIN HOME SCREEN
-            ================================================= */}
+        {/* MAIN HOME SCREEN */}
 
         <div
           className="quick-settings-home"
@@ -1540,7 +1439,6 @@ const Home = () => {
           }}
         >
           <div className="home-page-content">
-
             <div className="hero">
 
               {/* AURORA BACKGROUND */}
@@ -1575,9 +1473,7 @@ const Home = () => {
                 />
               </div>
 
-              {/* =================================================
-                  LANDING / CHAT
-                  ================================================= */}
+              {/* LANDING / CHAT */}
 
               {messages.length === 0 ? (
                 <div className="landing">
@@ -1609,9 +1505,7 @@ const Home = () => {
                 />
               )}
 
-              {/* =================================================
-                  SEARCH + DATABASE DISCOVERY
-                  ================================================= */}
+              {/* SEARCH + DISCOVERY */}
 
               <div
                 className={`b2x ${
