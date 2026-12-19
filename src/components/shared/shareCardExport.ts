@@ -32,6 +32,10 @@ const elementToPng = async (element: HTMLElement): Promise<Blob> => {
   clone.style.transform = "none";
   clone.style.position = "static";
 
+  clone.querySelectorAll("img").forEach((image) => {
+    image.src = new URL(image.getAttribute("src") || image.src, document.baseURI).href;
+  });
+
   const markup = new XMLSerializer().serializeToString(clone);
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
