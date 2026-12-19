@@ -109,8 +109,8 @@ function applyWordMetadata(
   ];
 
   for (const tag of tags) {
-    const match = tag.match(/<(meta) (name|property)="([^"]+)"/);
-    if (match) html = setMeta(html, `${match[2]}=["']?${match[3]}`, tag);
+    const match = tag.match(/<meta (name|property)="([^"]+)"/);
+    if (match) html = setMeta(html, match[1] as "name" | "property", match[2], tag);
   }
 
   const schema = {
