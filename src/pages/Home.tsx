@@ -68,7 +68,7 @@ const clamp = (
 type ChatMessage = {
   id: number;
   role: "user" | "assistant";
-  content: any;
+  content: string | ShengWordDocument | null;
   loading?: boolean;
   searchedWord?: string;
 };
@@ -195,7 +195,33 @@ const Home = () => {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  const [history, setHistory] = useState<ChatHistory[]>([]);
+  const [history, setHistory] = useState<ChatHistory[]>(() => {
+    try {
+      const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (!saved) return [];
+
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed.filter((item): item is ChatHistory => {
+        if (typeof item !== "object" || item === null) return false;
+
+        const candidate = item as Record<string, unknown>;
+
+        return (
+          typeof candidate.id === "string" &&
+          typeof candidate.title === "string" &&
+          Array.isArray(candidate.messages) &&
+          typeof candidate.createdAt === "number" &&
+          typeof candidate.updatedAt === "number"
+        );
+      });
+    } catch (error) {
+      console.error("Failed to load ShengAI history:", error);
+      localStorage.removeItem(HISTORY_STORAGE_KEY);
+      return [];
+    }
+  });
 
   const [conversationId, setConversationId] =
     useState<string | null>(null);
@@ -367,33 +393,6 @@ const Home = () => {
     }, 7000);
 
     return () => window.clearTimeout(timer);
-  }, []);
-
-  /* =====================================================
-     LOAD LOCAL HISTORY
-     ===================================================== */
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(
-        HISTORY_STORAGE_KEY
-      );
-
-      if (!saved) return;
-
-      const parsed: unknown = JSON.parse(saved);
-
-      if (Array.isArray(parsed)) {
-        setHistory(parsed as ChatHistory[]);
-      }
-    } catch (error) {
-      console.error(
-        "Failed to load ShengAI history:",
-        error
-      );
-
-      localStorage.removeItem(HISTORY_STORAGE_KEY);
-    }
   }, []);
 
   /* =====================================================
@@ -698,11 +697,17 @@ const Home = () => {
       );
 
       setEmail("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Subscription failed:", error);
 
+      const isDuplicate =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === 409;
+
       setSubscribeMessage(
-        error?.code === 409
+        isDuplicate
           ? "Nakungam! You're already on the list 👀"
           : "Something went wrong. Please try again."
       );
