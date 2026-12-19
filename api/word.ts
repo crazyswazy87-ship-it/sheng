@@ -14,63 +14,52 @@ const APPWRITE_ENDPOINT = "https://sgp.cloud.appwrite.io/v1";
 const APPWRITE_PROJECT_ID = "695fa78500123148c6ff";
 const DATABASE_ID = "696c7dc0000d7998f391";
 const COLLECTION_ID = "sheng";
-const DEFAULT_IMAGE = `${SITE_URL}/assets/images/sheng.png`;
+const DEFAULT_IMAGE = SITE_URL + "/assets/images/sheng.png";
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function appwriteQuery(method: string, attribute: string, value: string): string {
-  return encodeURIComponent(JSON.stringify({
-    method,
-    attribute,
-    values: [value],
-  }));
+  return encodeURIComponent(JSON.stringify({ method, attribute, values: [value] }));
 }
 
 async function findWord(word: string): Promise<Record<string, unknown> | null> {
-  const base = `${APPWRITE_ENDPOINT}/databases/${DATABASE_ID}/collections/${COLLECTION_ID}/documents`;
+  const base = APPWRITE_ENDPOINT + "/databases/" + DATABASE_ID +
+    "/collections/" + COLLECTION_ID + "/documents";
   const headers = { "X-Appwrite-Project": APPWRITE_PROJECT_ID };
 
   for (const query of [
     appwriteQuery("equal", "word", word),
     appwriteQuery("contains", "aliases", word),
   ]) {
-    const url = `${base}?queries[]=${query}&limit=1`;
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-      throw new Error(`Appwrite lookup failed (${response.status})`);
-    }
-
-    const payload = await response.json() as {
-      documents?: Array<Record<string, unknown>>;
-    };
-
+    const response = await fetch(base + "?queries[]=" + query + "&limit=1", { headers });
+    if (!response.ok) throw new Error("Appwrite lookup failed (" + response.status + ")");
+    const payload = await response.json() as { documents?: Array<Record<string, unknown>> };
     if (payload.documents?.[0]) return payload.documents[0];
   }
-
   return null;
 }
 
-function setMeta(html: string, selector: string, tag: string): string {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setMeta(
+  html: string,
+  attribute: "name" | "property",
+  key: string,
+  tag: string,
+): string {
+  const escapedKey = key.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&");
   const pattern = new RegExp(
-    `<meta(?=[^>]*\\b${escapedSelector}\\b)[^>]*>`,
+    "<meta\\b(?=[^>]*\\b" + attribute + "=[\\"']" + escapedKey + "[\\"'])[^>]*>",
     "i",
   );
-
   return pattern.test(html)
     ? html.replace(pattern, tag)
-    : html.replace("</head>", `  ${tag}\\n</head>`);
+    : html.replace("</head>", "  " + tag + "\n</head>");
 }
 
 function meta(attribute: "name" | "property", key: string, value: string): string {
-  return `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
+  return '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(value) + '">';
 }
 
 function applyWordMetadata(
@@ -81,14 +70,16 @@ function applyWordMetadata(
   meaning: string,
   canonicalUrl: string,
 ): string {
-  const title = `${word} Meaning in Sheng | Sheng`;
-  const description = `Discover what ${word} means in Kenyan Sheng. English: ${english}. ${meaning} Swahili: ${swahili}.`
-    .slice(0, 300);
+  const title = word + " Meaning in Sheng | Sheng";
+  const description = (
+    "Discover what " + word + " means in Kenyan Sheng. English: " +
+    english + ". " + meaning + " Swahili: " + swahili + "."
+  ).slice(0, 300);
 
-  html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = html.replace(/<title>[^<]*<\/title>/i, "<title>" + escapeHtml(title) + "</title>");
   html = html.replace(
-    /<link(?=[^>]*\\brel=["']canonical["'])[^>]*>/i,
-    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
+    /<link(?=[^>]*\brel=["']canonical["'])[^>]*>/i,
+    '<link rel="canonical" href="' + escapeHtml(canonicalUrl) + '">',
   );
 
   const tags = [
@@ -100,7 +91,7 @@ function applyWordMetadata(
     meta("property", "og:url", canonicalUrl),
     meta("property", "og:image", DEFAULT_IMAGE),
     meta("property", "og:image:secure_url", DEFAULT_IMAGE),
-    meta("property", "og:image:alt", `Sheng dictionary entry: ${word}`),
+    meta("property", "og:image:alt", "Sheng dictionary entry: " + word),
     meta("name", "twitter:card", "summary_large_image"),
     meta("name", "twitter:title", title),
     meta("name", "twitter:description", description),
@@ -123,13 +114,13 @@ function applyWordMetadata(
     inDefinedTermSet: {
       "@type": "DefinedTermSet",
       name: "Kenyan Sheng Dictionary",
-      url: `${SITE_URL}/catalogue`,
+      url: SITE_URL + "/catalogue",
     },
   };
-
+  const jsonLd = JSON.stringify(schema).replace(/</g, "\\u003c");
   return html.replace(
     "</head>",
-    `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, "\\\\u003c")}</script>\\n</head>`,
+    '<script type="application/ld+json">' + jsonLd + "</script>\n</head>",
   );
 }
 
@@ -142,31 +133,28 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
 
   const rawWord = Array.isArray(req.query.word) ? req.query.word[0] : req.query.word;
   const requestedWord = (rawWord ?? "").trim().toLowerCase();
-
   if (!requestedWord || requestedWord.length > 100) {
     res.status(400).send("A valid Sheng word is required.");
     return;
   }
 
   try {
-    const [shellResponse, document] = await Promise.all([
-      fetch(`${SITE_URL}/index.html`),
+    const results = await Promise.all([
+      fetch(SITE_URL + "/index.html"),
       findWord(requestedWord),
     ]);
-
-    if (!shellResponse.ok) {
-      throw new Error("Could not load the application HTML shell.");
-    }
+    const shellResponse = results[0];
+    const document = results[1];
+    if (!shellResponse.ok) throw new Error("Could not load the application HTML shell.");
 
     let html = await shellResponse.text();
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
-    res.setHeader("Vary", "User-Agent");
 
     if (!document) {
       html = html
-        .replace(/<title>[^<]*<\\/title>/i, "<title>Sheng Word Not Found | Sheng</title>")
-        .replace("</head>", '<meta name="robots" content="noindex, nofollow">\\n</head>');
+        .replace(/<title>[^<]*<\/title>/i, "<title>Sheng Word Not Found | Sheng</title>")
+        .replace("</head>", '<meta name="robots" content="noindex, nofollow">\n</head>');
       res.status(404).send(html);
       return;
     }
@@ -175,24 +163,22 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     const english = String(document.english ?? "Meaning not yet added").trim();
     const swahili = String(document.swahili ?? "Tafsiri haijaongezwa bado").trim();
     const meaning = String(document.englishMeaning ?? english).trim();
-    const canonicalUrl = `${SITE_URL}/word/${encodeURIComponent(word)}`;
+    const canonicalUrl = SITE_URL + "/word/" + encodeURIComponent(word);
 
-    html = applyWordMetadata(
-      html,
-      word,
-      english,
-      swahili,
-      meaning,
-      canonicalUrl,
-    );
-
+    html = applyWordMetadata(html, word, english, swahili, meaning, canonicalUrl);
     res.status(200).send(html);
   } catch (error) {
     console.error("Sheng social metadata handler failed:", error);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     res.status(200).send(
-      `<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><title>Sheng — Kenyan Sheng Dictionary</title><meta name="description" content="Explore the Kenyan Sheng dictionary."><meta property="og:title" content="Sheng — Kenyan Sheng Dictionary"><meta property="og:image" content="${DEFAULT_IMAGE}"></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>`,
+      '<!doctype html><html lang="en-KE"><head><meta charset="utf-8">' +
+      '<title>Sheng — Kenyan Sheng Dictionary</title>' +
+      '<meta name="description" content="Explore the Kenyan Sheng dictionary.">' +
+      '<meta property="og:title" content="Sheng — Kenyan Sheng Dictionary">' +
+      '<meta property="og:image" content="' + DEFAULT_IMAGE + '">' +
+      '</head><body><div id="root"></div>' +
+      '<script type="module" src="/src/main.tsx"></script></body></html>',
     );
   }
 }
