@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { BookOpen, Home, SlidersHorizontal, X, FileText } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BookPlus, Crown, History, Info, MessageSquarePlus, ScrollText, SlidersHorizontal, X } from "lucide-react";
 import "./GlobalQuickSettings.css";
 
 /**
@@ -10,6 +10,7 @@ import "./GlobalQuickSettings.css";
  */
 export default function GlobalQuickSettings() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -25,8 +26,13 @@ export default function GlobalQuickSettings() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  // Home keeps its original Quick Settings interaction and actions.
+  // Home retains its original drag-up sheet, which already exposes these six actions.
   if (location.pathname === "/") return null;
+
+  const openHomeAction = (quickAction: string) => {
+    setOpen(false);
+    navigate("/", { state: { quickAction } });
+  };
 
   return (
     <div className="global-quick-settings">
@@ -59,23 +65,41 @@ export default function GlobalQuickSettings() {
               </button>
             </div>
 
-            <Link to="/" className="global-quick-settings-item">
-              <span className="global-quick-settings-icon"><Home size={18} /></span>
-              <span><strong>Main screen</strong><small>Back to Sheng search</small></span>
+            <button type="button" className="global-quick-settings-item global-quick-settings-new" onClick={() => openHomeAction("new-chat")}>
+              <span className="global-quick-settings-icon"><MessageSquarePlus size={18} /></span>
+              <span><strong>New Chat</strong><small>Start a fresh Sheng search</small></span>
               <span className="global-quick-settings-arrow">↗</span>
-            </Link>
+            </button>
 
-            <Link to="/catalogue" className="global-quick-settings-item">
-              <span className="global-quick-settings-icon"><BookOpen size={18} /></span>
-              <span><strong>Explore dictionary</strong><small>Browse words and meanings</small></span>
+            <button type="button" className="global-quick-settings-item global-quick-settings-rada" onClick={() => openHomeAction("subscribe")}>
+              <span className="global-quick-settings-icon"><Crown size={18} /></span>
+              <span><strong>Kaa Rada</strong><small>Get updates when Sheng drops</small></span>
               <span className="global-quick-settings-arrow">↗</span>
-            </Link>
+            </button>
 
-            <Link to="/terms" className="global-quick-settings-item">
-              <span className="global-quick-settings-icon"><FileText size={18} /></span>
-              <span><strong>Terms of use</strong><small>Read Sheng's terms</small></span>
+            <button type="button" className="global-quick-settings-item global-quick-settings-history" onClick={() => openHomeAction("history")}>
+              <span className="global-quick-settings-icon"><History size={18} /></span>
+              <span><strong>History</strong><small>Return to previous conversations</small></span>
               <span className="global-quick-settings-arrow">↗</span>
-            </Link>
+            </button>
+
+            <button type="button" className="global-quick-settings-item global-quick-settings-about" onClick={() => openHomeAction("about")}>
+              <span className="global-quick-settings-icon"><Info size={18} /></span>
+              <span><strong>About</strong><small>Learn about Sheng</small></span>
+              <span className="global-quick-settings-arrow">↗</span>
+            </button>
+
+            <button type="button" className="global-quick-settings-item global-quick-settings-suggest" onClick={() => openHomeAction("suggest")}>
+              <span className="global-quick-settings-icon"><BookPlus size={18} /></span>
+              <span><strong>Suggest New Sheng</strong><small>Add a word to the streets' dictionary</small></span>
+              <span className="global-quick-settings-arrow">↗</span>
+            </button>
+
+            <button type="button" className="global-quick-settings-item global-quick-settings-terms" onClick={() => { setOpen(false); navigate("/terms"); }}>
+              <span className="global-quick-settings-icon"><ScrollText size={18} /></span>
+              <span><strong>Terms Of Use</strong><small>Read the terms and conditions</small></span>
+              <span className="global-quick-settings-arrow">↗</span>
+            </button>
 
             <p className="global-quick-settings-foot">✦ READING THE STREETS</p>
           </section>
