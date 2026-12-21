@@ -26,6 +26,23 @@ body{
   font-family: var(--fontDhurajati);
   background: #000;
   color: #fff;
+  isolation: isolate;
+}
+
+/* Sheng's signature red-to-green aurora, shared by every screen. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 48% 25% at 4% 0%, rgba(242, 55, 62, .52), transparent 75%),
+    radial-gradient(ellipse 48% 25% at 96% 0%, rgba(91, 238, 91, .48), transparent 75%),
+    radial-gradient(ellipse 75% 18% at 50% 0%, rgba(255, 255, 255, .08), transparent 85%),
+    #000;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 .body::-webkit-scrollbar
