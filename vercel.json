@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/word/:word",
-      "destination": "/api/word?word=:word"
+      "destination": "/index.html"
     },
     {
       "source": "/(.*)",
