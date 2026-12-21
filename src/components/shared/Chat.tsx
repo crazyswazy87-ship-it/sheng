@@ -66,7 +66,7 @@ const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string
   const wordId = rawWordId.trim();
   const shareUrl = getShareUrl(word);
   const [metrics, setMetrics] = useState<ShengMetrics>({
-    wordId, downloads: 0, shares: 0, saves: 0,
+    wordId, downloads: 0, shares: 0,
   });
   const [saveBusy, setSaveBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
