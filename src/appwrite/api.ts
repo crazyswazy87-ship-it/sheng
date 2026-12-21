@@ -157,11 +157,10 @@ export type ShengMetrics = {
   wordId: string;
   downloads: number;
   shares: number;
-  saves: number;
 };
 
 const emptyShengMetrics = (wordId: string): ShengMetrics => ({
-  wordId, downloads: 0, shares: 0, saves: 0,
+  wordId, downloads: 0, shares: 0,
 });
 
 const findShengMetrics = async (wordId: string) => {
@@ -181,7 +180,7 @@ const getOrCreateShengMetrics = async (wordId: string) => {
       DATABASE_ID,
       SHENG_METRICS_COLLECTION_ID,
       ID.unique(),
-      { wordId, downloads: 0, shares: 0, saves: 0 }
+      { wordId, downloads: 0, shares: 0 }
     ) as unknown as ShengMetrics;
   } catch (error) {
     const createdConcurrently = await findShengMetrics(wordId);
@@ -199,7 +198,6 @@ export const getShengMetrics = async (wordId: string): Promise<ShengMetrics> => 
     wordId: cleanWordId,
     downloads: Number(metrics.downloads ?? 0),
     shares: Number(metrics.shares ?? 0),
-    saves: Number(metrics.saves ?? 0),
   } : emptyShengMetrics(cleanWordId);
 };
 
@@ -216,7 +214,6 @@ export const recordShengDownload = async (wordId: string): Promise<ShengMetrics>
     wordId: cleanWordId,
     downloads: Number(updated.downloads ?? Number(metrics.downloads ?? 0) + 1),
     shares: Number(updated.shares ?? metrics.shares ?? 0),
-    saves: Number(updated.saves ?? metrics.saves ?? 0),
   };
 };
 
@@ -233,32 +230,5 @@ export const recordShengShare = async (wordId: string): Promise<ShengMetrics> =>
     downloads: Number(updated.downloads ?? metrics.downloads ?? 0),
     shares: Number(updated.shares ?? Number(metrics.shares ?? 0) + 1),
     saves: Number(updated.saves ?? metrics.saves ?? 0),
-  };
-};
-
-export const setShengSaved = async (
-  wordId: string,
-  isSaved: boolean
-): Promise<ShengMetrics> => {
-  const cleanWordId = wordId.trim();
-  const metrics = await getOrCreateShengMetrics(cleanWordId);
-  if (!metrics.$id) throw new Error("The Sheng metrics document has no ID.");
-  const currentSaves = Number(metrics.saves ?? 0);
-  if (!isSaved && currentSaves <= 0) return { ...metrics, saves: 0 };
-
-  const updated = isSaved
-    ? await databases.incrementDocumentAttribute(
-        DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "saves", 1
-      )
-    : await databases.decrementDocumentAttribute(
-        DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "saves", 1, 0
-      );
-
-  return {
-    ...(updated as unknown as ShengMetrics),
-    wordId: cleanWordId,
-    downloads: Number(updated.downloads ?? metrics.downloads ?? 0),
-    shares: Number(updated.shares ?? metrics.shares ?? 0),
-    saves: Number(updated.saves ?? (isSaved ? currentSaves + 1 : currentSaves - 1)),
   };
 };
