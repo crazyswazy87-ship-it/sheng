@@ -1768,9 +1768,7 @@ color: rgb(0, 255, 0);;
 
 .b2x-input:focus {
   background: rgba(255, 255, 255, 0.07);
-
-  box-shadow:
-    0 0 0 1px rgba(124, 255, 103, 0.08);
+  box-shadow: none;
 }
 
 
@@ -4325,3 +4323,19 @@ color: rgb(0, 255, 0);;
     font-size: 10px;
   }
 }
+
+
+/* Sheng wordmark: silver S, red H, green ENG. */
+.sheng-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  white-space: nowrap;
+  letter-spacing: -.055em;
+}
+.sheng-wordmark > span:nth-child(1) { color: #bfc0c2; }
+.sheng-wordmark > span:nth-child(2) { color: #e83a42; }
+.sheng-wordmark > span:nth-child(3),
+.sheng-wordmark > span:nth-child(4),
+.sheng-wordmark > span:nth-child(5) { color: #20b94b; }
+.sheng-wordmark-dot { color: #20b94b !important; }
