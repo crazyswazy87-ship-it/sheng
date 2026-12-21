@@ -7,6 +7,8 @@ import {
   type MouseEvent,
 } from "react";
 
+import { useLocation, useNavigate } from "react-router-dom";
+
 import {
   BookPlus,
   ScrollText,
@@ -177,6 +179,8 @@ const loadSavedHistory = (): ChatHistory[] => {
 
 const Home = () => {
   const { search } = useSearch();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   /* =====================================================
      QUICK SETTINGS
@@ -746,6 +750,35 @@ const Home = () => {
     setSubscribeMessage("");
     setShowSubscribe(true);
   }, []);
+
+  // Handle actions launched from the app-wide Quick Settings panel.
+  useEffect(() => {
+    const state = location.state as { quickAction?: string } | null;
+    const action = state?.quickAction;
+    if (!action) return;
+
+    switch (action) {
+      case "new-chat":
+        newChat();
+        break;
+      case "subscribe":
+        openSubscribe();
+        break;
+      case "history":
+        openHistory();
+        break;
+      case "about":
+        openAbout();
+        break;
+      case "suggest":
+        openSuggestSheng();
+        break;
+      default:
+        break;
+    }
+
+    navigate("/", { replace: true, state: null });
+  }, [location.key, location.state, navigate, newChat, openSubscribe, openHistory, openAbout, openSuggestSheng]);
 
   /* =====================================================
      RENDER
