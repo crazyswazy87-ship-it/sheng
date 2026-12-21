@@ -295,7 +295,7 @@ const Catalogue = () => {
           </section>
 
           <footer className="catalogue-footer">
-            <Link to="/">SHENG<span>.</span></Link>
+            <Link to="/"><span className="sheng-wordmark" aria-label="Sheng"><span>S</span><span>H</span><span>E</span><span>N</span><span>G</span></span><span className="sheng-wordmark-dot">.</span></Link>
             <span>✦ READING THE STREETS</span>
             <Link to="/">BACK TO HOME ↑</Link>
           </footer>
