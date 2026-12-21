@@ -40,6 +40,7 @@ export default function GlobalQuickSettings() {
           />
           <section
             className="global-quick-settings-panel"
+            id="global-quick-settings-panel"
             aria-label="Quick settings"
             aria-modal="false"
           >
