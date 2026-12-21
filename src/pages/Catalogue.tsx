@@ -3,10 +3,8 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
-  BookOpen,
   Search,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -188,31 +186,11 @@ const Catalogue = () => {
             <span className="catalogue-top-note">READING THE STREETS</span>
           </nav>
 
-          <header className="catalogue-hero">
-            <div className="catalogue-hero-copy">
-              <div className="catalogue-eyebrow"><span /> THE LIVING DICTIONARY</div>
-              <h1>Explore the<br /><em>language of the streets.</em></h1>
-              <p>Find the words, decode the meanings, and keep up with Kenya's ever-evolving Sheng.</p>
-              <div className="catalogue-hero-meta">
-                <span><BookOpen size={14} /> {words.length.toLocaleString()} words in the dictionary</span>
-                <span><Sparkles size={14} /> Always evolving</span>
-              </div>
-            </div>
-            <div className="catalogue-hero-mark" aria-hidden="true">
-              <span>SHENG</span>
-              <strong>S.</strong>
-              <small>KENYA · EST. EVERY DAY</small>
-            </div>
-          </header>
-
           <section className="catalogue-explorer" aria-label="Explore Sheng words">
-            <div className="catalogue-section-heading">
-              <div>
-                <span className="catalogue-kicker">THE WORD BANK</span>
-                <h2>Find your word<span>.</span></h2>
-              </div>
+            <div className="catalogue-search-context">
+              <span className="catalogue-kicker">THE WORD BANK</span>
               <span className="catalogue-result-count">
-                {loading ? "Loading dictionary…" : `${filteredWords.length.toLocaleString()} results`}
+                {loading ? "Loading words…" : `${filteredWords.length.toLocaleString()} results`}
               </span>
             </div>
 
