@@ -191,7 +191,7 @@ const getOrCreateShengMetrics = async (wordId: string) => {
 };
 
 export const getShengMetrics = async (wordId: string): Promise<ShengMetrics> => {
-  const cleanWordId = wordId.trim().toLowerCase();
+  const cleanWordId = wordId.trim();
   if (!cleanWordId) throw new Error("A word identifier is required.");
   const metrics = await findShengMetrics(cleanWordId);
   return metrics ? {
