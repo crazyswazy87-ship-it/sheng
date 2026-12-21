@@ -11,10 +11,7 @@
   overflow: hidden;
   padding: clamp(22px, 4vw, 54px) 24px 28px;
   color: #f4f5f2;
-  background:
-    radial-gradient(ellipse at 78% 0%, rgba(57, 139, 64, .16), transparent 34rem),
-    radial-gradient(ellipse at 8% 0%, rgba(144, 38, 45, .13), transparent 28rem),
-    var(--word-bg);
+  background: transparent;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
 }
 .word-page-shell { width: min(1080px, 100%); margin: 0 auto; }
