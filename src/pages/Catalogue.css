@@ -7,10 +7,7 @@
   min-height: 100vh;
   padding: 0 24px 30px;
   color: #f4f6f2;
-  background:
-    radial-gradient(ellipse at 76% 5%, rgba(66,153,71,.13), transparent 34rem),
-    radial-gradient(ellipse at 10% 15%, rgba(125,40,45,.10), transparent 28rem),
-    var(--cat-bg);
+  background: transparent;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
 }
 .catalogue-shell { width: min(1120px, 100%); margin: 0 auto; }
