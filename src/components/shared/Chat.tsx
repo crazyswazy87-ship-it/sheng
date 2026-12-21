@@ -4,9 +4,10 @@ import shengai from "../../../public/assets/icons/botsheng.png";
 import ShinyText from "../ShinyText";
 import Shuffle from "../Shuffle";
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Check, Copy, Share2, X } from "lucide-react";
+import { Download, Copy, Share2, X } from "lucide-react";
 import { FaInstagram, FaRedditAlien, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
-import { getShengMetrics, recordShengShare, setShengSaved, type ShengMetrics } from "../../appwrite/api";
+import { getShengMetrics, recordShengDownload, recordShengShare, type ShengMetrics } from "../../appwrite/api";
+import { downloadShengCard } from "./shareCardExport";
 import "./shengCardActions.css";
 import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
@@ -40,8 +41,6 @@ type ExpandedState = {
 };
 
 
-const savedKey = (wordId: string) => `sheng:saved:${wordId}`;
-
 const getShareUrl = (word: string) =>
   `${window.location.origin}/word/${encodeURIComponent(word)}`;
 
@@ -69,10 +68,6 @@ const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string
   const [metrics, setMetrics] = useState<ShengMetrics>({
     wordId, downloads: 0, shares: 0, saves: 0,
   });
-  const [isSaved, setIsSaved] = useState(() => {
-    try { return window.localStorage.getItem(savedKey(wordId)) === "true"; }
-    catch { return false; }
-  });
   const [saveBusy, setSaveBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -85,22 +80,23 @@ const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string
     return () => { active = false; };
   }, [wordId]);
 
-  const saveWord = async () => {
+  const saveWord = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (saveBusy) return;
-    const nextSaved = !isSaved;
+    const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
+    if (!card) {
+      setNotice("Couldn't find the Sheng card to download.");
+      return;
+    }
     setSaveBusy(true);
     setNotice("");
     try {
-      const value = await setShengSaved(wordId, nextSaved);
+      await downloadShengCard(card, word);
+      const value = await recordShengDownload(wordId);
       setMetrics(value);
-      setIsSaved(nextSaved);
-      try {
-        if (nextSaved) window.localStorage.setItem(savedKey(wordId), "true");
-        else window.localStorage.removeItem(savedKey(wordId));
-      } catch { /* Appwrite remains the source of the aggregate count. */ }
+      setNotice("Card saved to your device.");
     } catch (error) {
-      console.error("Could not update Sheng save:", error);
-      setNotice("Couldn't update your save. Please try again.");
+      console.error("Could not save Sheng card:", error);
+      setNotice("Couldn't save the card. Please try again.");
     } finally {
       setSaveBusy(false);
     }
@@ -167,15 +163,14 @@ const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string
       <div className="sheng-card-actions" aria-label="Save and share this Sheng word">
         <button
           type="button"
-          className={`sheng-card-action${isSaved ? " is-saved" : ""}`}
+          className="sheng-card-action"
           onClick={saveWord}
           disabled={saveBusy}
-          aria-pressed={isSaved}
-          aria-label={isSaved ? "Remove saved word" : "Save word"}
+          aria-label="Download Sheng card"
         >
-          {isSaved ? <Check size={16} /> : <Bookmark size={16} />}
-          <span>{isSaved ? "Saved" : "Save"}</span>
-          <span className="sheng-action-count">{metrics.saves}</span>
+          <Download size={16} />
+          <span>Save</span>
+          <span className="sheng-action-count">{metrics.downloads}</span>
         </button>
         <button
           type="button"
