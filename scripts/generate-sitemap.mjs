@@ -16,33 +16,34 @@ const SITE_URL = "https://sheng.b7.co.ke";
 async function getAllWords() {
   const words = [];
   let offset = 0;
-
   const limit = 100;
 
-  while (true) {
-    const response = await databases.listDocuments(
-      DATABASE_ID,
-      SHENG_COLLECTION_ID,
-      [
-        Query.limit(limit),
-        Query.offset(offset),
-      ]
-    );
+  try {
+    while (true) {
+      const response = await databases.listDocuments(
+        DATABASE_ID,
+        SHENG_COLLECTION_ID,
+        [
+          Query.limit(limit),
+          Query.offset(offset),
+        ]
+      );
 
-    words.push(...response.documents);
+      words.push(...response.documents);
+      console.log(`Fetched ${words.length} Sheng words...`);
 
-    console.log(
-      `Fetched ${words.length} Sheng words...`
-    );
-
-    if (response.documents.length < limit) {
-      break;
+      if (response.documents.length < limit) break;
+      offset += limit;
     }
 
-    offset += limit;
+    return words;
+  } catch (error) {
+    // Appwrite plan limits or temporary API outages must not block a
+    // frontend deployment. Keep the previous sitemap when one exists.
+    console.warn("⚠️ Could not fetch words from Appwrite for sitemap generation.");
+    console.warn(error?.message || error);
+    return null;
   }
-
-  return words;
 }
 
 function escapeXml(value) {
@@ -58,8 +59,20 @@ async function generateSitemap() {
   console.log("🚀 Generating Sheng.b7.co.ke sitemap...");
 
   const words = await getAllWords();
+  const outputPath = path.resolve("public", "sitemap.xml");
 
-  console.log(`📚 Found ${words.length} Sheng words.`);
+  if (words === null && fs.existsSync(outputPath)) {
+    console.warn("⚠️ Keeping the existing sitemap because Appwrite is unavailable.");
+    console.log("✅ Continuing build without replacing the sitemap.");
+    return;
+  }
+
+  const availableWords = words ?? [];
+  if (words === null) {
+    console.warn("⚠️ Generating a core-pages-only sitemap; word URLs will be refreshed when Appwrite is available.");
+  }
+
+  console.log(`📚 Found ${availableWords.length} Sheng words.`);
 
   const urls = [
     {
@@ -87,7 +100,7 @@ async function generateSitemap() {
     },
   ];
 
-  for (const word of words) {
+  for (const word of availableWords) {
     if (!word.word) continue;
 
     urls.push({
@@ -122,11 +135,6 @@ ${urls
 
 </urlset>`;
 
-  const outputPath = path.resolve(
-    "public",
-    "sitemap.xml"
-  );
-
   fs.writeFileSync(
     outputPath,
     xml,
@@ -143,7 +151,8 @@ ${urls
 }
 
 generateSitemap().catch((error) => {
-  console.error("❌ Sitemap generation failed:");
-  console.error(error);
-  process.exit(1);
+  // Sitemap generation is an SEO enhancement, not a reason to fail
+  // the entire application build.
+  console.warn("⚠️ Sitemap generation encountered an unexpected error:", error);
+  console.warn("Continuing with the Vite build.");
 });
