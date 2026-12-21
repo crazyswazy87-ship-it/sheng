@@ -3,6 +3,7 @@ import Home from './pages/Home'
 import Catalogue from './pages/Catalogue'
 import TermsOfUse from './pages/TermsOfUse'
 import Word from './pages/Word'
+import GlobalQuickSettings from './components/GlobalQuickSettings'
 
 
 function App() {
@@ -15,7 +16,7 @@ function App() {
       <Route path="/catalogue" element={<Catalogue />} />
       <Route path="/terms" element={<TermsOfUse />} />
     </Routes>
-    
+    <GlobalQuickSettings />
     </>
   )
 }
