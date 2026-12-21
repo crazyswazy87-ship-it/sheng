@@ -246,7 +246,7 @@ const Word = () => {
           </section>
 
           <footer className="word-page-footer">
-            <Link to="/" className="word-footer-brand">SHENG<span>.</span></Link>
+            <Link to="/" className="word-footer-brand"><span className="sheng-wordmark" aria-label="Sheng"><span>S</span><span>H</span><span>E</span><span>N</span><span>G</span></span><span className="sheng-wordmark-dot">.</span></Link>
             <span>✦ READING THE STREETS</span>
             <Link to="/catalogue">THE DICTIONARY ↗</Link>
           </footer>
