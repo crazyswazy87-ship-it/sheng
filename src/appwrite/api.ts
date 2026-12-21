@@ -223,7 +223,7 @@ export const setShengSaved = async (
   wordId: string,
   isSaved: boolean
 ): Promise<ShengMetrics> => {
-  const cleanWordId = wordId.trim().toLowerCase();
+  const cleanWordId = wordId.trim();
   const metrics = await getOrCreateShengMetrics(cleanWordId);
   if (!metrics.$id) throw new Error("The Sheng metrics document has no ID.");
   const currentSaves = Number(metrics.saves ?? 0);
