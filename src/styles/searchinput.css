@@ -987,3 +987,46 @@
   color: var(--sheng-accent);
   border-color:transparent;
 }
+
+
+/* Sheng aurora glow around the actual search field. */
+.search-input-component .b2x-input-shell {
+  position:relative;
+  isolation:isolate;
+  border-color:rgba(255,255,255,.12);
+  box-shadow:
+    0 0 13px rgba(124,255,103,.08),
+    0 0 22px rgba(255,39,39,.05);
+}
+.search-input-component .b2x-input-shell::before {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  z-index:-1;
+  border-radius:inherit;
+  padding:1px;
+  background:linear-gradient(110deg,rgba(255,39,39,.85),rgba(255,255,255,.18),rgba(124,255,103,.9),rgba(255,39,39,.85));
+  background-size:260% 100%;
+  animation:shengInputAurora 7s linear infinite;
+  opacity:.48;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  pointer-events:none;
+}
+.search-input-component .b2x-input-shell:focus-within {
+  border-color:rgba(255,255,255,.2);
+  box-shadow:
+    0 0 0 1px rgba(124,255,103,.08),
+    0 0 18px rgba(124,255,103,.18),
+    0 0 30px rgba(255,39,39,.12);
+}
+.search-input-component .b2x-input-shell:focus-within::before {
+  opacity:1;
+}
+@keyframes shengInputAurora {
+  to { background-position:260% 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .search-input-component .b2x-input-shell::before { animation:none; }
+}
