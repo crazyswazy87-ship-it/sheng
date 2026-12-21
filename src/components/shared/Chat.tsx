@@ -4,8 +4,10 @@ import shengai from "../../../public/assets/icons/botsheng.png";
 import ShinyText from "../ShinyText";
 import Shuffle from "../Shuffle";
 import { useEffect, useRef, useState } from "react";
-import { Download, Link2, Share2 } from "lucide-react";
-import { downloadShengCard, shareShengCard } from "./shareCardExport";
+import { Bookmark, Check, Copy, Share2, X } from "lucide-react";
+import { FaInstagram, FaRedditAlien, FaWhatsapp, FaXTwitter } from "react-icons/fa";
+import { getShengMetrics, recordShengShare, setShengSaved, type ShengMetrics } from "../../appwrite/api";
+import "./shengCardActions.css";
 import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
 
@@ -34,6 +36,212 @@ type ChatProps = {
 type ExpandedState = {
   english: boolean;
   swahili: boolean;
+};
+
+
+const savedKey = (wordId: string) => `sheng:saved:${wordId}`;
+
+const getShareUrl = (word: string) =>
+  `${window.location.origin}/word/${encodeURIComponent(word)}`;
+
+const copyText = async (value: string) => {
+  if (navigator.clipboard?.writeText && window.isSecureContext) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("Clipboard access is unavailable.");
+};
+
+const CardActions = ({ word }: { word: string }) => {
+  const wordId = word.trim().toLowerCase();
+  const shareUrl = getShareUrl(word);
+  const [metrics, setMetrics] = useState<ShengMetrics>({
+    wordId, downloads: 0, shares: 0, saves: 0,
+  });
+  const [isSaved, setIsSaved] = useState(() => {
+    try { return window.localStorage.getItem(savedKey(wordId)) === "true"; }
+    catch { return false; }
+  });
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getShengMetrics(wordId).then((value) => {
+      if (active) setMetrics(value);
+    }).catch((error) => console.error("Could not load Sheng metrics:", error));
+    return () => { active = false; };
+  }, [wordId]);
+
+  const saveWord = async () => {
+    if (saveBusy) return;
+    const nextSaved = !isSaved;
+    setSaveBusy(true);
+    setNotice("");
+    try {
+      const value = await setShengSaved(wordId, nextSaved);
+      setMetrics(value);
+      setIsSaved(nextSaved);
+      try {
+        if (nextSaved) window.localStorage.setItem(savedKey(wordId), "true");
+        else window.localStorage.removeItem(savedKey(wordId));
+      } catch { /* Appwrite remains the source of the aggregate count. */ }
+    } catch (error) {
+      console.error("Could not update Sheng save:", error);
+      setNotice("Couldn't update your save. Please try again.");
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
+  const trackShare = async () => setMetrics(await recordShengShare(wordId));
+
+  const copyLink = async () => {
+    try {
+      await copyText(shareUrl);
+      await trackShare();
+      setNotice("Link copied.");
+    } catch (error) {
+      console.error("Could not copy Sheng link:", error);
+      setNotice("Couldn't copy the link. Check clipboard permissions.");
+    }
+  };
+
+  const shareTo = async (target: "whatsapp" | "x" | "reddit" | "instagram") => {
+    const text = `Discover “${word}” on Sheng — Reading the streets.`;
+    const encodedUrl = encodeURIComponent(shareUrl);
+    const encodedText = encodeURIComponent(text);
+
+    if (target === "instagram") {
+      if (!navigator.share) {
+        setNotice("Instagram sharing needs a browser with the device share sheet.");
+        return;
+      }
+      try {
+        await navigator.share({ title: `${word} — Sheng`, text, url: shareUrl });
+        await trackShare();
+        setShareOpen(false);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        console.error("Instagram device sharing failed:", error);
+        setNotice("Your device couldn't open its share sheet.");
+      }
+      return;
+    }
+
+    const targetUrl = target === "whatsapp"
+      ? `https://wa.me/?text=${encodedText}%20${encodedUrl}`
+      : target === "x"
+        ? `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`
+        : `https://www.reddit.com/submit?url=${encodedUrl}&title=${encodedText}`;
+
+    const popup = window.open(targetUrl, "_blank");
+    if (!popup) {
+      setNotice("Your browser blocked the share window. Allow pop-ups and try again.");
+      return;
+    }
+    popup.opener = null;
+    try {
+      await trackShare();
+      setShareOpen(false);
+    } catch (error) {
+      console.error("Could not record Sheng share:", error);
+      setNotice("The share opened, but its count couldn't be updated.");
+    }
+  };
+
+  return (
+    <>
+      <div className="sheng-card-actions" aria-label="Save and share this Sheng word">
+        <button
+          type="button"
+          className={`sheng-card-action${isSaved ? " is-saved" : ""}`}
+          onClick={saveWord}
+          disabled={saveBusy}
+          aria-pressed={isSaved}
+          aria-label={isSaved ? "Remove saved word" : "Save word"}
+        >
+          {isSaved ? <Check size={16} /> : <Bookmark size={16} />}
+          <span>{isSaved ? "Saved" : "Save"}</span>
+          <span className="sheng-action-count">{metrics.saves}</span>
+        </button>
+        <button
+          type="button"
+          className="sheng-card-action"
+          onClick={() => { setNotice(""); setShareOpen(true); }}
+          aria-haspopup="dialog"
+          aria-expanded={shareOpen}
+          aria-label={`Share word, ${metrics.shares} shares`}
+        >
+          <Share2 size={16} />
+          <span>Share</span>
+          <span className="sheng-action-count">{metrics.shares}</span>
+        </button>
+      </div>
+
+      {notice && !shareOpen && <p className="sheng-action-notice" role="status">{notice}</p>}
+
+      {shareOpen && (
+        <div
+          className="sheng-share-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShareOpen(false);
+          }}
+        >
+          <section className="sheng-share-dialog" role="dialog" aria-modal="true" aria-labelledby={`share-title-${wordId}`}>
+            <div className="sheng-share-dialog-heading">
+              <div>
+                <h3 id={`share-title-${wordId}`}>Share this word</h3>
+                <p>Send “{word}” to your people.</p>
+              </div>
+              <button type="button" className="sheng-share-close" onClick={() => setShareOpen(false)} aria-label="Close share dialog">
+                <X size={18} />
+              </button>
+            </div>
+            <button type="button" className="sheng-copy-link" onClick={copyLink}>
+              <span className="sheng-share-platform-icon"><Copy size={17} /></span>
+              <span className="sheng-share-platform-copy">
+                <strong>Copy link</strong>
+                <small>Copy the permanent word link</small>
+              </span>
+              <Copy size={15} className="sheng-copy-trailing" />
+            </button>
+            <div className="sheng-share-platforms">
+              <button type="button" onClick={() => void shareTo("instagram")} disabled={!navigator.share}>
+                <FaInstagram size={19} /><span>Instagram</span>
+                {!navigator.share && <small>Mobile share</small>}
+              </button>
+              <button type="button" onClick={() => void shareTo("whatsapp")}>
+                <FaWhatsapp size={19} /><span>WhatsApp</span>
+              </button>
+              <button type="button" onClick={() => void shareTo("x")}>
+                <FaXTwitter size={18} /><span>X</span>
+              </button>
+              <button type="button" onClick={() => void shareTo("reddit")}>
+                <FaRedditAlien size={19} /><span>Reddit</span>
+              </button>
+            </div>
+            {notice && <p className="sheng-action-notice" role="status">{notice}</p>}
+            <p className="sheng-share-footnote">
+              Instagram uses your device’s share sheet. Other platforms open their official share composer.
+            </p>
+          </section>
+        </div>
+      )}
+    </>
+  );
 };
 
 const Chat = ({ messages, search, deepSearch }: ChatProps) => {
@@ -108,6 +316,8 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
               message.content !== null
                 ? message.content
                 : null;
+
+            const word = message.searchedWord || content?.english || "";
 
             return (
               <div key={message.id} className="message-row">
@@ -332,120 +542,7 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                           </div>
                         </div>
 
-                        {/* SHARE ACTIONS */}
-
-                        <div
-                          className="sheng-share-actions"
-                          aria-label="Share Sheng card"
-                        >
-                          {/* DOWNLOAD PNG */}
-
-                          <button
-                            type="button"
-                            className="sheng-share-action"
-                            onClick={async (event) => {
-                              const card = event.currentTarget
-                                .closest(".reply-msg")
-                                ?.querySelector<HTMLElement>(
-                                  "[data-share-card]"
-                                );
-
-                              if (!card) return;
-
-                              try {
-                                await downloadShengCard(
-                                  card,
-                                  message.searchedWord ||
-                                    content.english ||
-                                    "sheng-word"
-                                );
-                              } catch (error) {
-                                console.error(
-                                  "Could not export Sheng card:",
-                                  error
-                                );
-                              }
-                            }}
-                          >
-                            <Download size={14} />
-                            <span>PNG</span>
-                          </button>
-
-                          {/* COPY EMBEDDED URL */}
-
-                          <button
-                            type="button"
-                            className="sheng-share-action"
-                            onClick={async () => {
-                              const word =
-                                message.searchedWord ||
-                                content.english ||
-                                "sheng-word";
-
-                              const url = getShareUrl(word);
-
-                              try {
-                                await navigator.clipboard.writeText(
-                                  url
-                                );
-                              } catch (error) {
-                                console.error(
-                                  "Could not copy Sheng link:",
-                                  error
-                                );
-                              }
-                            }}
-                          >
-                            <Link2 size={14} />
-                            <span>Copy link</span>
-                          </button>
-
-                          {/* NATIVE SHARE */}
-
-                          <button
-                            type="button"
-                            className="sheng-share-action"
-                            onClick={async (event) => {
-                              const card = event.currentTarget
-                                .closest(".reply-msg")
-                                ?.querySelector<HTMLElement>(
-                                  "[data-share-card]"
-                                );
-
-                              if (!card) return;
-
-                              const word =
-                                message.searchedWord ||
-                                content.english ||
-                                "sheng-word";
-
-                              const url = getShareUrl(word);
-
-                              try {
-                                await shareShengCard(
-                                  card,
-                                  word,
-                                  url
-                                );
-                              } catch (error) {
-                                if (
-                                  error instanceof Error &&
-                                  error.name === "AbortError"
-                                ) {
-                                  return;
-                                }
-
-                                console.error(
-                                  "Could not share Sheng card:",
-                                  error
-                                );
-                              }
-                            }}
-                          >
-                            <Share2 size={14} />
-                            <span>Share</span>
-                          </button>
-                        </div>
+                        {word && <CardActions key={word.toLowerCase()} word={word} />}
                       </>
                     ) : (
 
