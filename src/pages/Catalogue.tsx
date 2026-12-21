@@ -181,7 +181,7 @@ const Catalogue = () => {
               <span>Back to Sheng</span>
             </Link>
             <Link className="catalogue-brand" to="/" aria-label="Sheng home">
-              SHENG<span>.</span>
+              <span className="sheng-wordmark" aria-label="Sheng"><span>S</span><span>H</span><span>E</span><span>N</span><span>G</span></span><span className="sheng-wordmark-dot">.</span>
             </Link>
             <span className="catalogue-top-note">READING THE STREETS</span>
           </nav>
