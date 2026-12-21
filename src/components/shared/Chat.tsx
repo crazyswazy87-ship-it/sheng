@@ -5,7 +5,7 @@ import ShinyText from "../ShinyText";
 import Shuffle from "../Shuffle";
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, Copy, Share2, X } from "lucide-react";
-import { FaInstagram, FaRedditAlien, FaWhatsapp, FaXTwitter } from "react-icons/fa";
+import { FaInstagram, FaRedditAlien, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import { getShengMetrics, recordShengShare, setShengSaved, type ShengMetrics } from "../../appwrite/api";
 import "./shengCardActions.css";
 import { GoChevronDown } from "react-icons/go";
