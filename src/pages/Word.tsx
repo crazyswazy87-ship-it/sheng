@@ -189,7 +189,7 @@ const Word = () => {
               </div>
             </div>
             <div className="word-hero-index" aria-hidden="true">
-              <span>SHENG</span>
+              <span className="sheng-wordmark" aria-label="Sheng"><span>S</span><span>H</span><span>E</span><span>N</span><span>G</span></span>
               <strong>S.</strong>
               <small>READING THE STREETS</small>
             </div>
