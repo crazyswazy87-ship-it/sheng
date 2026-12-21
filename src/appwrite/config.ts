@@ -15,3 +15,5 @@ export const SUBSCRIBERS_COLLECTION_ID = "waitlist";
 export const SHENG_COLLECTION_ID = "sheng";
 
 export const SHENGTEZO_COLLECTION_ID = "shengtezo";
+
+export const SHENG_METRICS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_METRICS_COLLECTION_ID;
