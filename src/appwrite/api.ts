@@ -229,6 +229,5 @@ export const recordShengShare = async (wordId: string): Promise<ShengMetrics> =>
     wordId: cleanWordId,
     downloads: Number(updated.downloads ?? metrics.downloads ?? 0),
     shares: Number(updated.shares ?? Number(metrics.shares ?? 0) + 1),
-    saves: Number(updated.saves ?? metrics.saves ?? 0),
   };
 };
