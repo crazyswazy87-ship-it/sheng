@@ -203,6 +203,23 @@ export const getShengMetrics = async (wordId: string): Promise<ShengMetrics> => 
   } : emptyShengMetrics(cleanWordId);
 };
 
+export const recordShengDownload = async (wordId: string): Promise<ShengMetrics> => {
+  const cleanWordId = wordId.trim();
+  if (!cleanWordId) throw new Error("A word identifier is required.");
+  const metrics = await getOrCreateShengMetrics(cleanWordId);
+  if (!metrics.$id) throw new Error("The Sheng metrics document has no ID.");
+  const updated = await databases.incrementDocumentAttribute(
+    DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "downloads", 1
+  );
+  return {
+    ...(updated as unknown as ShengMetrics),
+    wordId: cleanWordId,
+    downloads: Number(updated.downloads ?? Number(metrics.downloads ?? 0) + 1),
+    shares: Number(updated.shares ?? metrics.shares ?? 0),
+    saves: Number(updated.saves ?? metrics.saves ?? 0),
+  };
+};
+
 export const recordShengShare = async (wordId: string): Promise<ShengMetrics> => {
   const cleanWordId = wordId.trim();
   const metrics = await getOrCreateShengMetrics(cleanWordId);
