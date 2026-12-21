@@ -4,6 +4,7 @@ import {
   SHENG_COLLECTION_ID,
   SUBSCRIBERS_COLLECTION_ID,
   SHENGTEZO_COLLECTION_ID,
+  SHENG_METRICS_COLLECTION_ID,
 } from "./config";
 
 import { ID, Query } from "appwrite";
@@ -147,4 +148,100 @@ export const createShengSuggestion = async ({
     console.error("Failed to submit Sheng suggestion:", error);
     throw error;
   }
+};
+
+
+/** Per-word engagement totals stored in the existing sheng_metrics collection. */
+export type ShengMetrics = {
+  $id?: string;
+  wordId: string;
+  downloads: number;
+  shares: number;
+  saves: number;
+};
+
+const emptyShengMetrics = (wordId: string): ShengMetrics => ({
+  wordId, downloads: 0, shares: 0, saves: 0,
+});
+
+const findShengMetrics = async (wordId: string) => {
+  const response = await databases.listDocuments(
+    DATABASE_ID,
+    SHENG_METRICS_COLLECTION_ID,
+    [Query.equal("wordId", wordId), Query.limit(1)]
+  );
+  return response.documents[0] as unknown as ShengMetrics | undefined;
+};
+
+const getOrCreateShengMetrics = async (wordId: string) => {
+  const existing = await findShengMetrics(wordId);
+  if (existing) return existing;
+  try {
+    return await databases.createDocument(
+      DATABASE_ID,
+      SHENG_METRICS_COLLECTION_ID,
+      ID.unique(),
+      { wordId, downloads: 0, shares: 0, saves: 0 }
+    ) as unknown as ShengMetrics;
+  } catch (error) {
+    const createdConcurrently = await findShengMetrics(wordId);
+    if (createdConcurrently) return createdConcurrently;
+    throw error;
+  }
+};
+
+export const getShengMetrics = async (wordId: string): Promise<ShengMetrics> => {
+  const cleanWordId = wordId.trim().toLowerCase();
+  if (!cleanWordId) throw new Error("A word identifier is required.");
+  const metrics = await findShengMetrics(cleanWordId);
+  return metrics ? {
+    ...metrics,
+    wordId: cleanWordId,
+    downloads: Number(metrics.downloads ?? 0),
+    shares: Number(metrics.shares ?? 0),
+    saves: Number(metrics.saves ?? 0),
+  } : emptyShengMetrics(cleanWordId);
+};
+
+export const recordShengShare = async (wordId: string): Promise<ShengMetrics> => {
+  const cleanWordId = wordId.trim().toLowerCase();
+  const metrics = await getOrCreateShengMetrics(cleanWordId);
+  if (!metrics.$id) throw new Error("The Sheng metrics document has no ID.");
+  const updated = await databases.incrementDocumentAttribute(
+    DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "shares", 1
+  );
+  return {
+    ...(updated as unknown as ShengMetrics),
+    wordId: cleanWordId,
+    downloads: Number(updated.downloads ?? metrics.downloads ?? 0),
+    shares: Number(updated.shares ?? Number(metrics.shares ?? 0) + 1),
+    saves: Number(updated.saves ?? metrics.saves ?? 0),
+  };
+};
+
+export const setShengSaved = async (
+  wordId: string,
+  isSaved: boolean
+): Promise<ShengMetrics> => {
+  const cleanWordId = wordId.trim().toLowerCase();
+  const metrics = await getOrCreateShengMetrics(cleanWordId);
+  if (!metrics.$id) throw new Error("The Sheng metrics document has no ID.");
+  const currentSaves = Number(metrics.saves ?? 0);
+  if (!isSaved && currentSaves <= 0) return { ...metrics, saves: 0 };
+
+  const updated = isSaved
+    ? await databases.incrementDocumentAttribute(
+        DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "saves", 1
+      )
+    : await databases.decrementDocumentAttribute(
+        DATABASE_ID, SHENG_METRICS_COLLECTION_ID, metrics.$id, "saves", 1, 0
+      );
+
+  return {
+    ...(updated as unknown as ShengMetrics),
+    wordId: cleanWordId,
+    downloads: Number(updated.downloads ?? metrics.downloads ?? 0),
+    shares: Number(updated.shares ?? metrics.shares ?? 0),
+    saves: Number(updated.saves ?? (isSaved ? currentSaves + 1 : currentSaves - 1)),
+  };
 };
