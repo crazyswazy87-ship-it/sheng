@@ -91,6 +91,13 @@
   cursor:pointer;
 }
 .global-quick-settings-item {
+  width:100%;
+  box-sizing:border-box;
+  border:0;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  background:transparent;
   display:flex;
   align-items:center;
   gap:12px;
@@ -150,3 +157,13 @@
   .global-quick-settings-trigger,.global-quick-settings-item { transition:none; }
   .global-quick-settings-panel { animation:none; }
 }
+
+.global-quick-settings-new .global-quick-settings-icon { color:#f1f1f1; border-color:rgba(255,255,255,.16); background:rgba(255,255,255,.07); }
+.global-quick-settings-rada .global-quick-settings-icon,
+.global-quick-settings-history .global-quick-settings-icon,
+.global-quick-settings-about .global-quick-settings-icon { color:#ff7777; border-color:rgba(255,55,55,.24); background:rgba(235,35,45,.10); }
+.global-quick-settings-suggest .global-quick-settings-icon,
+.global-quick-settings-terms .global-quick-settings-icon { color:#8df27b; border-color:rgba(85,220,70,.24); background:rgba(55,190,55,.10); }
+.global-quick-settings-item:focus-visible,
+.global-quick-settings-trigger:focus-visible,
+.global-quick-settings-close:focus-visible { outline:2px solid #8df27b; outline-offset:3px; }
