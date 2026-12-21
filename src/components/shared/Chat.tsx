@@ -3,7 +3,7 @@ import ClickSpark from "../ClickSpark";
 import shengai from "../../../public/assets/icons/botsheng.png";
 import ShinyText from "../ShinyText";
 import Shuffle from "../Shuffle";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Download, Copy, Share2, X } from "lucide-react";
 import { FaInstagram, FaRedditAlien, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import { getShengMetrics, recordShengDownload, recordShengShare, type ShengMetrics } from "../../appwrite/api";
@@ -80,7 +80,7 @@ const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string
     return () => { active = false; };
   }, [wordId]);
 
-  const saveWord = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const saveWord = async (event: MouseEvent<HTMLButtonElement>) => {
     if (saveBusy) return;
     const card = event.currentTarget.closest(".reply-msg")?.querySelector<HTMLElement>("[data-share-card]");
     if (!card) {
