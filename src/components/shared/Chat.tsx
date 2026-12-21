@@ -12,6 +12,7 @@ import { GoChevronDown } from "react-icons/go";
 import Strands from "../Strands";
 
 type ChatContent = {
+  $id?: string;
   english?: string;
   swahili?: string;
   englishMeaning?: string;
@@ -62,8 +63,8 @@ const copyText = async (value: string) => {
   if (!copied) throw new Error("Clipboard access is unavailable.");
 };
 
-const CardActions = ({ word }: { word: string }) => {
-  const wordId = word.trim().toLowerCase();
+const CardActions = ({ word, wordId: rawWordId }: { word: string; wordId: string }) => {
+  const wordId = rawWordId.trim();
   const shareUrl = getShareUrl(word);
   const [metrics, setMetrics] = useState<ShengMetrics>({
     wordId, downloads: 0, shares: 0, saves: 0,
@@ -297,9 +298,6 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
     }));
   };
 
-  const getShareUrl = (word: string) =>
-    `${window.location.origin}/word/${encodeURIComponent(word)}`;
-
   return (
     <div className="maasai">
       <ClickSpark
@@ -318,6 +316,7 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                 : null;
 
             const word = message.searchedWord || content?.english || "";
+            const wordId = content?.$id || word.trim().toLowerCase();
 
             return (
               <div key={message.id} className="message-row">
@@ -542,7 +541,7 @@ const Chat = ({ messages, search, deepSearch }: ChatProps) => {
                           </div>
                         </div>
 
-                        {word && <CardActions key={word.toLowerCase()} word={word} />}
+                        {word && <CardActions key={wordId} word={word} wordId={wordId} />}
                       </>
                     ) : (
 
