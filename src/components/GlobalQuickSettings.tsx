@@ -46,7 +46,7 @@ export default function GlobalQuickSettings() {
           >
             <div className="global-quick-settings-heading">
               <div>
-                <span>SHENG MENU</span>
+                <span><span className="sheng-wordmark" aria-label="Sheng"><span>S</span><span>H</span><span>E</span><span>N</span><span>G</span></span> MENU</span>
                 <h2>Quick settings</h2>
               </div>
               <button
